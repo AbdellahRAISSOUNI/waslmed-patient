@@ -2,209 +2,270 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { CheckIcon, MapPinIcon, QrCodeIcon, ArrowUpRightIcon } from '@heroicons/react/24/outline';
-import HealthPass from '@/components/brand/HealthPass';
-import { Mark } from '@/components/brand/Mark';
-import Zellige from '@/components/brand/Zellige';
-import { patient, nextVisit, medicines, peakFlow, personalBest, access } from '@/lib/demo';
+import Buddy from '@/components/fun/Buddy';
+import Pass from '@/components/fun/Pass';
+import { IcCheck, IcLock, IcFlame, IcLung, IcDrop, IcPill, IcDoctor, IcVisits } from '@/components/fun/Icons';
+import { patient, nextVisit, peakFlow, personalBest, access } from '@/lib/demo';
 
-const DAY_START = 6, DAY_END = 23;
-const toPct = (h: number) => ((h - DAY_START) / (DAY_END - DAY_START)) * 100;
-const hm = (t: string) => { const [h, m] = t.split(':').map(Number); return h + m / 60; };
+type Node = {
+  key: string;
+  state: 'done' | 'now' | 'later';
+  tone: 'leaf' | 'sky' | 'grape' | 'sun';
+  icon: 'check' | 'pill' | 'lung' | 'doctor' | 'lock' | 'visit';
+  title: string;
+  sub: string;
+};
 
-// One line for the whole day: medicines placed at their time, the record opening, and where "now" is.
-function DayTrack() {
-  const [now, setNow] = useState<number | null>(null);
-  useEffect(() => { const d = new Date(); setNow(Math.min(Math.max(d.getHours() + d.getMinutes() / 60, DAY_START), DAY_END)); }, []);
-  const events = [
-    { t: '06:10', label: 'Salbutamol', sub: 'Rescue puff', kind: 'rescue' as const },
-    { t: '07:04', label: 'Levothyroxine', sub: 'Taken', kind: 'taken' as const },
-    { t: '08:41', label: 'Vitamin D3', sub: 'Taken', kind: 'taken' as const },
-    { t: '10:42', label: 'Dr. Benali', sub: 'Opened your record', kind: 'scan' as const },
-    { t: '21:00', label: 'Budesonide', sub: 'Due tonight', kind: 'due' as const },
-  ];
+const today: Node[] = [
+  { key: 'salb', state: 'done', tone: 'sky', icon: 'lung', title: 'Salbutamol', sub: '06:10, one rescue puff' },
+  { key: 'levo', state: 'done', tone: 'leaf', icon: 'check', title: 'Levothyroxine', sub: 'Taken at 07:04' },
+  { key: 'vitd', state: 'done', tone: 'leaf', icon: 'check', title: 'Vitamin D3', sub: 'Taken at 08:41' },
+  { key: 'scan', state: 'done', tone: 'grape', icon: 'doctor', title: 'Dr. Benali scanned your pass', sub: '10:42 at Clinique Agdal' },
+  { key: 'bude', state: 'now', tone: 'sky', icon: 'pill', title: 'Budesonide inhaler', sub: '2 puffs at 21:00, rinse after' },
+  { key: 'flow', state: 'later', tone: 'leaf', icon: 'lock', title: 'Peak flow', sub: 'Tomorrow, after waking up' },
+];
+
+const visit: Node[] = [
+  { key: 'share', state: 'done', tone: 'grape', icon: 'check', title: 'Asthma notes shared', sub: 'Dr. Tazi can see them until 31 Dec' },
+  { key: 'log', state: 'now', tone: 'sun', icon: 'lung', title: 'Bring your peak flow log', sub: '14 mornings recorded' },
+  { key: 'visit', state: 'later', tone: 'grape', icon: 'visit', title: 'Asthma follow-up', sub: `${nextVisit.day} ${nextVisit.date} ${nextVisit.month}, ${nextVisit.time}` },
+];
+
+const toneVar = {
+  leaf: ['var(--leaf)', 'var(--leaf-dark)'],
+  sky: ['var(--sky)', 'var(--sky-dark)'],
+  grape: ['var(--grape)', 'var(--grape-dark)'],
+  sun: ['var(--sun)', 'var(--sun-dark)'],
+} as const;
+
+// Horizontal offsets that make the path wind, like a trail.
+const wind = [0, -56, -84, -56, 0, 56, 84, 56];
+
+function NodeIcon({ icon, state }: { icon: Node['icon']; state: Node['state'] }) {
+  const c = 'h-9 w-9';
+  if (state === 'later' && icon === 'lock') return <IcLock className="h-8 w-8 text-[#AFBBC4]" />;
+  switch (icon) {
+    case 'check': return <span className="text-white"><IcCheck className={c} /></span>;
+    case 'pill': return <IcPill className="h-10 w-10" />;
+    case 'lung': return <IcLung className={c} />;
+    case 'doctor': return <IcDoctor className={c} />;
+    case 'visit': return <IcVisits className={c} />;
+    default: return null;
+  }
+}
+
+function Trail({ nodes, side = 'right' }: { nodes: Node[]; side?: 'left' | 'right' }) {
   return (
-    <div className="relative">
-      <div className="relative h-[120px]">
-        {/* track */}
-        <div className="absolute inset-x-0 top-[58px] h-[6px] rounded-full bg-[var(--hair)]" />
-        {now !== null && <div className="absolute left-0 top-[58px] h-[6px] rounded-full bg-[var(--jade)]" style={{ width: `${toPct(now)}%` }} />}
-        {now !== null && (
-          <div className="absolute top-[34px] -translate-x-1/2" style={{ left: `${toPct(now)}%` }}>
-            <span className="tnum block rounded-full bg-[var(--ink)] px-2 py-0.5 text-[11px] font-semibold text-white">Now</span>
-            <span className="mx-auto mt-1 block h-[30px] w-px bg-[var(--ink)]" />
-          </div>
-        )}
-        {events.map((e, i) => {
-          const up = i % 2 === 0;
-          const x = toPct(hm(e.t));
-          const dot = e.kind === 'taken' ? 'bg-[var(--jade)] text-white' : e.kind === 'scan' ? 'bg-[var(--mint)] text-[var(--pine)]' : e.kind === 'due' ? 'bg-white ring-2 ring-[var(--jade)]' : 'bg-white border-2 border-dashed border-[var(--muted)]';
-          return (
-            <div key={e.t} className="absolute -translate-x-1/2" style={{ left: `${x}%`, top: 0, height: '100%' }}>
-              <span className={`absolute left-1/2 top-[52px] grid h-[18px] w-[18px] -translate-x-1/2 place-items-center rounded-full ${dot}`}>
-                {e.kind === 'taken' && <CheckIcon className="h-3 w-3" strokeWidth={3} />}
-                {e.kind === 'scan' && <Mark size={11} />}
+    <ol className="relative mx-auto flex w-full max-w-[460px] flex-col items-center gap-9 py-9">
+      {nodes.map((n, i) => {
+        const x = wind[i % wind.length] * (side === 'left' ? -1 : 1);
+        const [fill, edge] = n.state === 'later' ? ['#E5EAEE', '#C9D3DB'] : toneVar[n.tone];
+        const labelRight = x <= 0;
+        const iconOnColor = n.icon === 'pill' || n.icon === 'lung' || n.icon === 'doctor' || n.icon === 'visit';
+        return (
+          <li key={n.key} className={`relative flex w-full justify-center [transform:translateX(calc(var(--x)*.4))] sm:[transform:translateX(var(--x))] ${n.state === 'now' && i > 0 ? 'mt-10' : ''}`} style={{ ['--x' as string]: `${x}px` }}>
+            <div className="relative">
+              {n.state === 'now' && (
+                <>
+                  <span className="absolute -inset-[9px] rounded-full border-[6px] border-[#E5EAEE]" />
+                  <span
+                    className="absolute -inset-[9px] rounded-full border-[6px]"
+                    style={{ borderColor: fill, clipPath: 'polygon(50% 50%, 50% 0, 100% 0, 100% 100%, 0 100%, 0 60%)' }}
+                  />
+                  <span className="bob absolute -top-[54px] left-1/2 -translate-x-1/2 whitespace-nowrap rounded-[12px] border-2 border-[var(--hair)] bg-white px-3 py-1.5 text-[14px] font-black" style={{ color: edge }}>
+                    Next up
+                    <span className="absolute -bottom-[7px] left-1/2 h-3 w-3 -translate-x-1/2 rotate-45 border-b-2 border-r-2 border-[var(--hair)] bg-white" />
+                  </span>
+                </>
+              )}
+              <span
+                className="relative grid h-[74px] w-[74px] place-items-center rounded-full"
+                style={{ background: iconOnColor && n.state !== 'later' ? '#fff' : fill, boxShadow: `0 7px 0 ${edge}`, border: iconOnColor && n.state !== 'later' ? `4px solid ${fill}` : undefined }}
+              >
+                <NodeIcon icon={n.icon} state={n.state} />
               </span>
-              <div className={`absolute left-1/2 w-[120px] -translate-x-1/2 text-center ${up ? 'top-0' : 'top-[78px]'}`}>
-                <p className="text-[12.5px] font-semibold leading-tight">{e.label}</p>
-                <p className="tnum text-[11.5px] leading-tight text-[var(--muted)]">{e.t}, {e.sub.toLowerCase()}</p>
-              </div>
             </div>
-          );
-        })}
+            <div
+              className={`absolute top-1/2 w-[132px] -translate-y-1/2 sm:w-[190px] ${labelRight ? 'left-[calc(50%+52px)] text-left' : 'right-[calc(50%+52px)] text-right'}`}
+            >
+              <p className={`text-[15px] font-black leading-tight ${n.state === 'later' ? 'text-[var(--muted)]' : ''}`}>{n.title}</p>
+              <p className="mt-0.5 text-[13px] font-bold leading-snug text-[var(--muted)]">{n.sub}</p>
+            </div>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+function Banner({ tone, kicker, title, action, href }: { tone: 'leaf' | 'grape'; kicker: string; title: string; action: string; href: string }) {
+  const [bg, edge] = toneVar[tone];
+  return (
+    <div className="flex items-center justify-between gap-4 rounded-[20px] px-5 py-4 text-white sm:px-6" style={{ background: bg, boxShadow: `0 5px 0 ${edge}` }}>
+      <div>
+        <p className="text-[14px] font-extrabold text-white/80">{kicker}</p>
+        <p className="text-[21px] font-black leading-tight tracking-[-0.02em] sm:text-[23px]">{title}</p>
       </div>
-      <div className="tnum mt-2 flex justify-between text-[11px] text-[var(--muted)]">
-        {['06:00', '10:00', '14:00', '18:00', '22:00'].map((t) => <span key={t}>{t}</span>)}
-      </div>
+      <Link href={href} className="btn3d shrink-0 border-2 border-white/40 px-4 py-2.5 text-[14px] text-white" style={{ background: 'rgba(255,255,255,.14)', ['--edge' as string]: edge }}>
+        {action}
+      </Link>
     </div>
   );
 }
 
-function PeakFlowChart() {
-  const W = 640, H = 190, pad = { l: 36, r: 12, t: 16, b: 26 };
-  const min = 340, max = 480;
-  const x = (i: number) => pad.l + (i * (W - pad.l - pad.r)) / (peakFlow.length - 1);
-  const y = (v: number) => pad.t + ((max - v) * (H - pad.t - pad.b)) / (max - min);
-  const line = peakFlow.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
-  const area = `${line} L${x(peakFlow.length - 1)},${H - pad.b} L${x(0)},${H - pad.b} Z`;
-  const green = personalBest * 0.8;
-  const last = peakFlow.length - 1;
+function StatChips() {
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label="Morning peak flow over the last 14 days, between 389 and 446 litres per minute">
-      <defs>
-        <linearGradient id="pf2" x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0" stopColor="#12805F" stopOpacity=".28" />
-          <stop offset="1" stopColor="#12805F" stopOpacity="0" />
-        </linearGradient>
-      </defs>
-      <rect x={pad.l} y={y(green)} width={W - pad.l - pad.r} height={y(min) - y(green)} fill="#F2B544" opacity=".1" />
-      <text x={pad.l + 8} y={y(min) - 8} fontSize="11" fill="#9A6B12">Yellow zone, below {Math.round(green)}</text>
-      {[360, 400, 440].map((v) => (
-        <g key={v}>
-          <line x1={pad.l} x2={W - pad.r} y1={y(v)} y2={y(v)} stroke="#E1E6E2" />
-          <text x={pad.l - 8} y={y(v) + 4} textAnchor="end" className="tnum" fontSize="11" fill="#6B7773">{v}</text>
-        </g>
+    <div className="grid grid-cols-3 gap-3">
+      {[
+        { Icon: IcFlame, v: '23', l: 'day streak', c: '#F08A00' },
+        { Icon: IcLung, v: '442', l: 'peak flow', c: 'var(--sky-dark)' },
+        { Icon: IcDrop, v: patient.blood, l: 'blood type', c: 'var(--berry-dark)' },
+      ].map(({ Icon, v, l, c }) => (
+        <div key={l} className="chunk px-3 py-3">
+          <div className="flex items-center gap-2">
+            <Icon className="h-7 w-7 shrink-0" />
+            <p className="tnum text-[20px] font-black leading-none" style={{ color: c }}>{v}</p>
+          </div>
+          <p className="mt-1.5 text-[12.5px] font-bold leading-tight text-[var(--muted)]">{l}</p>
+        </div>
       ))}
-      <line x1={pad.l} x2={W - pad.r} y1={y(personalBest)} y2={y(personalBest)} stroke="#0A3328" strokeDasharray="3 4" />
-      <text x={W - pad.r} y={y(personalBest) - 6} textAnchor="end" fontSize="11" fontWeight="600" fill="#0A3328">Your best, {personalBest}</text>
-      <path d={area} fill="url(#pf2)" />
-      <path d={line} fill="none" stroke="#12805F" strokeWidth="2.75" strokeLinejoin="round" strokeLinecap="round" />
-      <circle cx={x(4)} cy={y(peakFlow[4])} r="4" fill="#fff" stroke="#D9473A" strokeWidth="2.25" />
-      <text x={x(4)} y={y(peakFlow[4]) + 19} textAnchor="middle" fontSize="11" fontWeight="600" fill="#B23A30">Cold, 9 Dec</text>
-      <circle cx={x(last)} cy={y(peakFlow[last])} r="9" fill="#12805F" opacity=".18" />
-      <circle cx={x(last)} cy={y(peakFlow[last])} r="5" fill="#12805F" stroke="#fff" strokeWidth="2" />
-      {['5 Dec', '11 Dec', '18 Dec'].map((d, i) => (
-        <text key={d} x={[x(0), x(6), x(last)][i]} y={H - 6} textAnchor={i === 0 ? 'start' : i === 2 ? 'end' : 'middle'} fontSize="11" fill="#6B7773">{d}</text>
-      ))}
-    </svg>
+    </div>
   );
 }
 
-function greeting() {
-  const h = new Date().getHours();
-  return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
+function StreakCard() {
+  const days = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+  return (
+    <section className="chunk p-5">
+      <div className="flex items-center gap-4">
+        <IcFlame className="h-14 w-14" />
+        <div>
+          <p className="text-[22px] font-black leading-tight tracking-[-0.02em]">23 days in a row</p>
+          <p className="text-[14px] font-bold text-[var(--muted)]">Every dose taken since 26 November.</p>
+        </div>
+      </div>
+      <div className="mt-4 grid grid-cols-7 gap-1.5 rounded-[16px] bg-[var(--soft)] p-3">
+        {days.map((d, i) => (
+          <div key={i} className="flex flex-col items-center gap-1.5">
+            <span className={`text-[12px] font-extrabold ${i === 4 ? 'text-[#F08A00]' : 'text-[var(--muted)]'}`}>{d}</span>
+            <span className={`grid h-8 w-8 place-items-center rounded-full ${i < 4 ? 'bg-[#FF9F1C] text-white' : i === 4 ? 'border-[3px] border-[#FF9F1C] bg-white' : 'bg-[#E5EAEE]'}`}>
+              {i < 4 && <IcCheck className="h-4 w-4" />}
+              {i === 4 && <span className="h-2.5 w-2.5 rounded-full bg-[#FF9F1C]" />}
+            </span>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function PeakFlowCard() {
+  const max = 480;
+  return (
+    <section className="chunk p-5">
+      <div className="flex items-end justify-between">
+        <div>
+          <h2 className="text-[17px] font-black">Peak flow</h2>
+          <p className="text-[13px] font-bold text-[var(--muted)]">Last 14 mornings, best {personalBest}</p>
+        </div>
+        <p className="tnum text-[26px] font-black leading-none text-[var(--sky-dark)]">442</p>
+      </div>
+      <div className="relative mt-4 flex h-[96px] items-end gap-[5px]">
+        <span className="absolute inset-x-0 border-t-2 border-dashed border-[var(--leaf)]" style={{ bottom: `${(personalBest / max) * 100}%` }} />
+        {peakFlow.map((v, i) => (
+          <span
+            key={i}
+            className="flex-1 rounded-t-[6px] rounded-b-[3px]"
+            style={{
+              height: `${(v / max) * 100}%`,
+              background: i === peakFlow.length - 1 ? 'var(--sky)' : v < personalBest * 0.86 ? 'var(--sun)' : '#BFDDFB',
+            }}
+          />
+        ))}
+      </div>
+      <p className="mt-3 text-[13px] font-bold text-[var(--muted)]">
+        Two cold mornings dipped below 86% of your best. Dr. Tazi will see this on Monday.
+      </p>
+    </section>
+  );
+}
+
+function AccessCard() {
+  const colors = ['var(--leaf)', 'var(--sky)', 'var(--sun)'];
+  return (
+    <section className="chunk p-5">
+      <div className="flex items-center justify-between">
+        <h2 className="text-[17px] font-black">Who can see your record</h2>
+        <Link href="/dashboard/doctors" className="text-[14px] font-black text-[var(--sky)]">Manage</Link>
+      </div>
+      <ul className="mt-3 space-y-3">
+        {access.map((a, i) => (
+          <li key={a.who} className="flex items-center gap-3">
+            <span className="relative grid h-11 w-11 shrink-0 place-items-center rounded-full text-[14px] font-black text-white" style={{ background: colors[i] }}>
+              {a.who.replace('Dr. ', '').split(' ').map((w) => w[0]).join('').slice(0, 2)}
+              {a.live && <span className="absolute -right-0.5 -top-0.5 h-3.5 w-3.5 rounded-full border-[3px] border-white bg-[var(--leaf)]" />}
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-[15px] font-extrabold">{a.who}</p>
+              <p className="truncate text-[13px] font-bold text-[var(--muted)]">{a.scope}, {a.until.toLowerCase()}</p>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
 }
 
 export default function DashboardHome() {
-  const week = peakFlow.slice(-7);
-  const avg = Math.round(week.reduce((a, b) => a + b, 0) / week.length);
-  const pct = Math.round((avg / personalBest) * 100);
-  const [today, setToday] = useState('');
-  const [hello, setHello] = useState('Hello');
+  const [greet, setGreet] = useState('Hello');
+  const [date, setDate] = useState('');
   useEffect(() => {
-    setToday(new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }));
-    setHello(greeting());
+    const d = new Date();
+    const h = d.getHours();
+    setGreet(h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening');
+    setDate(d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }));
   }, []);
-  const taken = medicines.filter((m) => m.state === 'taken').length;
 
   return (
-    <div className="space-y-6">
-      {/* Greeting and the day at a glance */}
-      <section className="overflow-hidden rounded-[28px] border border-[var(--hair)] bg-white">
-        <div className="flex flex-wrap items-end justify-between gap-4 px-6 pt-6 sm:px-8 sm:pt-8">
-          <div>
-            <p className="text-[14px] text-[var(--muted)]">{today}</p>
-            <h2 className="font-display mt-1 text-[38px] font-bold leading-[0.98] tracking-[-0.05em] sm:text-[52px]">{hello}, {patient.first}.</h2>
-            <p className="mt-3 max-w-[52ch] text-[15px] text-[var(--ink-2)]">{taken} of 3 medicines taken. Dr. Benali opened your record this morning, and your budesonide is due at 21:00.</p>
+    <div className="mx-auto flex max-w-[1120px] gap-10 px-4 py-6 sm:px-8 lg:py-8">
+      <div className="min-w-0 flex-1">
+        <div className="mb-6 xl:hidden"><StatChips /></div>
+
+        <Banner tone="leaf" kicker={date || 'Today'} title="4 of 5 done today" action="Show my pass" href="/dashboard/qr-code" />
+
+        {/* Nabd says hello */}
+        <div className="mt-6 flex items-end gap-3">
+          <Buddy pose="wave" className="w-[92px] shrink-0 sm:w-[110px]" />
+          <div className="relative mb-6 rounded-[18px] border-2 border-[var(--hair)] bg-white px-4 py-3">
+            <span className="absolute -left-[8px] bottom-5 h-3.5 w-3.5 rotate-45 border-b-2 border-l-2 border-[var(--hair)] bg-white" />
+            <p className="text-[16px] font-black">{greet}, {patient.first}!</p>
+            <p className="text-[14.5px] font-bold text-[var(--ink-2)]">Dr. Benali opened your record this morning. Your inhaler is the last thing left today.</p>
           </div>
-          <Link href="/dashboard/qr-code" className="inline-flex h-12 items-center gap-2 rounded-full bg-[var(--pine)] pl-4 pr-5 text-[15px] font-semibold text-white shadow-[0_10px_24px_-12px_rgba(10,51,40,.8)] hover:bg-[var(--pine-2)]">
-            <QrCodeIcon className="h-5 w-5 text-[var(--mint)]" /> Show my pass
-          </Link>
-        </div>
-        <div className="mt-6 overflow-x-auto border-t border-[var(--hair)] bg-[#F7F9F6] px-6 py-6 sm:px-8">
-          <div className="min-w-[640px] px-8 sm:px-0"><DayTrack /></div>
-        </div>
-      </section>
-
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
-        <div className="min-w-0 space-y-6">
-          {/* Next visit */}
-          <section className="grain relative overflow-hidden rounded-[28px] bg-[var(--pine)] p-6 text-white sm:p-8" aria-label="Next visit">
-            <div className="pointer-events-none absolute inset-y-0 right-0 w-1/2 text-[var(--mint)]" style={{ maskImage: 'linear-gradient(90deg,transparent,#000)', WebkitMaskImage: 'linear-gradient(90deg,transparent,#000)' }}><Zellige size={48} opacity={0.12} /></div>
-            <div className="relative z-[2] flex flex-col gap-6 sm:flex-row sm:items-center">
-              <div className="flex h-[112px] w-[100px] shrink-0 flex-col items-center justify-center rounded-[20px] bg-[var(--saffron)] text-[var(--pine)]">
-                <span className="text-[13px] font-semibold">{nextVisit.month}</span>
-                <span className="font-display tnum text-[48px] font-bold leading-[0.9] tracking-[-0.05em]">{nextVisit.date}</span>
-                <span className="text-[13px] font-medium">{nextVisit.day}, {nextVisit.time}</span>
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className="text-[13px] font-medium text-[var(--mint)]">Next visit, in 4 days</p>
-                <p className="font-display mt-1 text-[26px] font-bold leading-[1.05] tracking-[-0.035em] sm:text-[30px]">{nextVisit.reason} with {nextVisit.doctor}</p>
-                <p className="mt-2 flex items-center gap-1.5 text-[14px] text-white/70"><MapPinIcon className="h-4 w-4" />{nextVisit.role}, {nextVisit.place}</p>
-              </div>
-            </div>
-            <div className="relative z-[2] mt-6 flex flex-wrap gap-2 border-t border-white/10 pt-5">
-              <button className="h-10 rounded-full bg-white px-4 text-[14px] font-semibold text-[var(--pine)] hover:bg-[var(--mint)]">Get directions</button>
-              <button className="h-10 rounded-full bg-white/10 px-4 text-[14px] font-medium hover:bg-white/15">Move visit</button>
-              <p className="ml-auto self-center text-[13px] text-white/60">Dr. Tazi can see your asthma notes until 31 Dec</p>
-            </div>
-          </section>
-
-          {/* Peak flow */}
-          <section className="rounded-[28px] border border-[var(--hair)] bg-white p-6 sm:p-8" aria-labelledby="pf-title">
-            <div className="flex flex-wrap items-start justify-between gap-4">
-              <div>
-                <h3 id="pf-title" className="font-display text-[22px] font-bold tracking-[-0.03em]">Morning peak flow</h3>
-                <p className="mt-1 max-w-[46ch] text-[14px] text-[var(--ink-2)]">Back in your green zone after the cold on 9 December. This week averages {avg} L/min, {pct}% of your best.</p>
-              </div>
-              <div className="text-right">
-                <p className="font-display tnum text-[44px] font-bold leading-none tracking-[-0.05em]">{peakFlow[peakFlow.length - 1]}</p>
-                <p className="text-[13px] text-[var(--muted)]">L/min this morning</p>
-              </div>
-            </div>
-            <div className="mt-5"><PeakFlowChart /></div>
-          </section>
         </div>
 
-        <div className="space-y-6">
-          <HealthPass />
+        <Trail nodes={today} />
 
-          <section className="rounded-[28px] border border-[var(--hair)] bg-white" aria-labelledby="access">
-            <div className="flex items-start justify-between gap-3 px-6 pt-6">
-              <div>
-                <h3 id="access" className="font-display text-[20px] font-bold tracking-[-0.03em]">Who can see your record</h3>
-                <p className="mt-1 text-[13px] text-[var(--muted)]">Every scan asks you first.</p>
-              </div>
-              <Link href="/dashboard/doctors" className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-[var(--hair)] text-[var(--ink-2)] hover:border-[var(--ink-2)]" aria-label="Manage access"><ArrowUpRightIcon className="h-4 w-4" /></Link>
-            </div>
-            <ul className="mt-4 pb-2">
-              {access.map((a, i) => (
-                <li key={a.who} className="flex items-center gap-3 border-t border-[var(--hair)] px-6 py-4">
-                  <span className={`relative grid h-10 w-10 shrink-0 place-items-center rounded-full text-[13px] font-bold ${['bg-[var(--pine)] text-[var(--mint)]', 'bg-[var(--saffron)] text-[var(--pine)]', 'bg-[#E4EEE9] text-[var(--pine)]'][i]}`}>
-                    {a.who.replace('Dr. ', '').split(' ').map((w) => w[0]).join('').slice(0, 2)}
-                    {a.live && <span className="absolute -right-0.5 -top-0.5 h-3 w-3 rounded-full border-2 border-white bg-[var(--mint)]" aria-label="Viewing now" />}
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-[14px] font-semibold">{a.who}</p>
-                    <p className="truncate text-[12.5px] text-[var(--muted)]">{a.scope}, {a.until.toLowerCase()}</p>
-                  </div>
-                  <button className="shrink-0 rounded-full px-2.5 py-1 text-[12.5px] font-semibold text-[var(--clay)] hover:bg-[var(--clay-soft)]">Remove</button>
-                </li>
-              ))}
-            </ul>
-          </section>
+        <Banner tone="grape" kicker="Monday 22 December" title="Asthma follow-up with Dr. Tazi" action="Directions" href="/dashboard/appointments" />
+        <div className="relative">
+          <Trail nodes={visit} side="left" />
+          <Buddy pose="idle" look={-1} className="pointer-events-none absolute right-0 top-10 hidden w-[120px] md:block" />
+        </div>
+
+        <div className="mt-2 space-y-5 xl:hidden">
+          <Pass />
+          <StreakCard />
+          <PeakFlowCard />
+          <AccessCard />
         </div>
       </div>
+
+      <aside className="hidden w-[350px] shrink-0 space-y-5 xl:block">
+        <StatChips />
+        <Pass />
+        <StreakCard />
+        <PeakFlowCard />
+        <AccessCard />
+      </aside>
     </div>
   );
 }
