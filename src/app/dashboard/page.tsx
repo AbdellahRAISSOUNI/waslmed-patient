@@ -5,7 +5,7 @@ import DashboardHome from '@/components/dashboard/DashboardHome';
 
 export default function Dashboard() {
   return (
-    <DashboardLayout title="Dashboard">
+    <DashboardLayout title="Overview">
       <DashboardHome />
     </DashboardLayout>
   );

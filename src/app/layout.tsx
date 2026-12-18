@@ -1,21 +1,23 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Instrument_Sans, IBM_Plex_Sans_Arabic } from "next/font/google";
 import "./globals.css";
 import AuthContext from "./context/AuthContext";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const ui = Instrument_Sans({
+  variable: "--font-ui",
   subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
+const arabic = IBM_Plex_Sans_Arabic({
+  variable: "--font-arabic",
+  subsets: ["arabic"],
+  weight: ["400", "500"],
 });
 
 export const metadata: Metadata = {
-  title: "WaslMed Health App",
-  description: "A green and white health application",
+  title: "WaslMed",
+  description: "Your medical record, kept by you and shown to a doctor in one scan.",
 };
 
 export default function RootLayout({
@@ -25,9 +27,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased bg-white`}
-      >
+      <body className={`${ui.variable} ${arabic.variable} antialiased`}>
         <AuthContext>
           {children}
         </AuthContext>
