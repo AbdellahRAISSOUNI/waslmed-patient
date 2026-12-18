@@ -37,18 +37,22 @@
 
 /* WaslMed brand tokens */
 :root {
-  --paper: #F4F6F3;
+  --paper: #F2F4EF;
   --card: #FFFFFF;
-  --ink: #0E1A17;
-  --ink-2: #3E4B47;
-  --muted: #6E7A76;
-  --hair: #E3E7E4;
-  --wasl: #0F7B5F;
-  --wasl-deep: #0B4A3A;
-  --wasl-night: #072E25;
-  --mint: #3DDC97;
-  --clay: #D2483C;
-  --clay-soft: #FBEAE7;
+  --ink: #0B1714;
+  --ink-2: #3A4743;
+  --muted: #6B7773;
+  --hair: #E1E6E2;
+  --pine: #0A3328;
+  --pine-2: #0E4436;
+  --jade: #12805F;
+  --wasl: #12805F;
+  --wasl-deep: #0E4436;
+  --wasl-night: #072920;
+  --mint: #6FF2B8;
+  --saffron: #F2B544;
+  --clay: #D9473A;
+  --clay-soft: #FCE9E6;
 }
 
 body {
@@ -58,7 +62,7 @@ body {
   font-feature-settings: "ss01", "cv11";
 }
 
-.font-display { font-family: var(--font-ui), system-ui, sans-serif; }
+.font-display { font-family: var(--font-display), var(--font-ui), system-ui, sans-serif; font-optical-sizing: auto; }
 .font-arabic { font-family: var(--font-arabic), system-ui, sans-serif; }
 .tnum { font-variant-numeric: tabular-nums; }
 

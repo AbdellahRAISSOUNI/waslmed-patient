@@ -21,7 +21,7 @@ export const medicines = [
   { time: '07:00', name: 'Levothyroxine', dose: '50 µg', how: 'Before breakfast', state: 'taken', at: '07:04' },
   { time: '08:30', name: 'Vitamin D3', dose: '1,000 IU', how: 'With breakfast', state: 'taken', at: '08:41' },
   { time: '21:00', name: 'Budesonide inhaler', dose: '2 puffs', how: 'Rinse mouth after', state: 'due' },
-  { time: 'As needed', name: 'Salbutamol inhaler', dose: '1 to 2 puffs', how: 'Used once today, 06:40', state: 'rescue' },
+  { time: 'As needed', name: 'Salbutamol inhaler', dose: '1 to 2 puffs', how: 'Used once today, 06:10', state: 'rescue' },
 ] as const;
 
 // Morning peak flow, litres per minute, last 14 days. Personal best 460.
@@ -30,6 +30,6 @@ export const personalBest = 460;
 
 export const access = [
   { who: 'Dr. Youssef Benali', what: 'General practitioner, Clinique Agdal', scope: 'Full record', last: 'Opened today, 10:42', until: 'Ongoing', live: true },
-  { who: 'Dr. Nadia Tazi', what: 'Pulmonologist, CHU Ibn Sina', scope: 'Asthma, medicines, allergies', last: 'Opened 2 Dec', until: 'Until 31 Dec', live: false },
+  { who: 'Dr. Nadia Tazi', what: 'Pulmonologist, CHU Ibn Sina', scope: 'Asthma and medicines', last: 'Opened 2 Dec', until: 'Until 31 Dec', live: false },
   { who: 'Pharmacie Al Amal', what: 'Agdal, Rabat', scope: 'Prescriptions only', last: 'Opened 28 Nov', until: 'Until 15 Jan', live: false },
 ];

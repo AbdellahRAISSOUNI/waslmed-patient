@@ -1,21 +1,35 @@
-// The WaslMed mark: two rounded links that hook through each other to form a cross.
-// "Wasl" means a link, and the record is what links a patient to each doctor.
-export function Mark({ size = 28, className = '' }: { size?: number; className?: string }) {
+'use client';
+
+import { useId } from 'react';
+
+// The WaslMed mark: a zellige eight-point star (two squares, one turned 45°) with a medical cross cut through it.
+// The star is the tile at the heart of Moroccan zellige; the cross is care. Wasl means a link between them.
+export function Mark({ size = 28, className = '', cut = 'currentColor' }: { size?: number; className?: string; cut?: string }) {
+  const id = useId().replace(/:/g, '');
   return (
-    <svg width={size} height={size} viewBox="0 0 32 32" fill="none" className={className} aria-hidden="true">
-      <rect x="11" y="2.5" width="10" height="27" rx="5" stroke="currentColor" strokeWidth="2.6" />
-      <path d="M11 11H7.5a5 5 0 0 0 0 10H11" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" />
-      <path d="M21 11h3.5a5 5 0 0 1 0 10H21" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" />
+    <svg width={size} height={size} viewBox="0 0 32 32" className={className} aria-hidden="true">
+      <defs>
+        <mask id={`m${id}`}>
+          <rect x="6.2" y="6.2" width="19.6" height="19.6" rx="3.2" fill="#fff" />
+          <rect x="6.2" y="6.2" width="19.6" height="19.6" rx="3.2" fill="#fff" transform="rotate(45 16 16)" />
+          <rect x="13.9" y="8.6" width="4.2" height="14.8" rx="2.1" fill="#000" />
+          <rect x="8.6" y="13.9" width="14.8" height="4.2" rx="2.1" fill="#000" />
+        </mask>
+      </defs>
+      <rect width="32" height="32" fill={cut === 'currentColor' ? 'currentColor' : cut} mask={`url(#m${id})`} />
     </svg>
   );
 }
 
-export function Wordmark({ className = '', arabic = true }: { className?: string; arabic?: boolean }) {
+export function Wordmark({ className = '', arabic = true, tone = 'ink' }: { className?: string; arabic?: boolean; tone?: 'ink' | 'light' }) {
+  const light = tone === 'light';
   return (
-    <span className={`inline-flex items-center gap-2 ${className}`}>
-      <Mark size={26} className="text-[var(--wasl)]" />
-      <span className="font-display text-[19px] font-semibold tracking-[-0.02em] text-[var(--ink)]">waslmed</span>
-      {arabic && <span lang="ar" className="font-arabic text-[15px] text-[var(--muted)] translate-y-[1px]">وصل</span>}
+    <span className={`inline-flex items-center gap-2.5 ${className}`}>
+      <Mark size={28} className={light ? 'text-[var(--mint)]' : 'text-[var(--jade)]'} />
+      <span className={`font-display text-[21px] font-bold leading-none tracking-[-0.045em] ${light ? 'text-white' : 'text-[var(--ink)]'}`}>
+        wasl<span className={light ? 'text-[var(--mint)]' : 'text-[var(--jade)]'}>med</span>
+      </span>
+      {arabic && <span lang="ar" className={`font-arabic text-[15px] translate-y-[1px] ${light ? 'text-white/45' : 'text-[var(--muted)]'}`}>وصل</span>}
     </span>
   );
 }
