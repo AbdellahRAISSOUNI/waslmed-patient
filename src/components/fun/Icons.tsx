@@ -73,8 +73,8 @@ export function IcPill({ className = 'h-8 w-8' }: P) {
 export function IcDoctor({ className = 'h-8 w-8' }: P) {
   return (
     <svg viewBox="0 0 32 32" className={className} aria-hidden>
-      <circle cx="16" cy="17" r="13" fill="#2A9236" />
-      <circle cx="16" cy="15.5" r="13" fill="#3DB64B" />
+      <circle cx="16" cy="17" r="13" fill="#6C4ED6" />
+      <circle cx="16" cy="15.5" r="13" fill="#8E6CF5" />
       <path d="M13.5 8.5h5v4.5H23v5h-4.5v4.5h-5V18H9v-5h4.5z" fill="#fff" />
     </svg>
   );
