@@ -5,7 +5,7 @@ import { MarkTile } from '@/components/brand/Mark';
 import { patient } from '@/lib/demo';
 
 // The health pass a patient shows at the clinic. Green like the logo, with a pressable edge.
-export default function Pass({ compact = false, className = '' }: { compact?: boolean; className?: string }) {
+export default function Pass({ compact = false, className = '', value = 'https://waslmed.app/p/WSL01934471', name = patient.name, size }: { compact?: boolean; className?: string; value?: string; name?: string; size?: number }) {
   return (
     <div
       className={`relative overflow-hidden rounded-[26px] bg-[var(--leaf)] text-white ${compact ? 'p-4' : 'p-5'} ${className}`}
@@ -19,7 +19,7 @@ export default function Pass({ compact = false, className = '' }: { compact?: bo
       <div className="relative flex items-start justify-between gap-3">
         <div>
           <p className={`font-extrabold text-white/80 ${compact ? 'text-[12px]' : 'text-[13px]'}`}>Health pass</p>
-          <p className={`font-black leading-tight tracking-[-0.02em] ${compact ? 'text-[20px]' : 'text-[24px]'}`}>{patient.name}</p>
+          <p className={`font-black leading-tight tracking-[-0.02em] ${compact ? 'text-[20px]' : 'text-[24px]'}`}>{name}</p>
         </div>
         <span className="font-arabic text-[15px] font-semibold text-white/75">بطاقة وصل</span>
       </div>
@@ -34,7 +34,7 @@ export default function Pass({ compact = false, className = '' }: { compact?: bo
 
       <div className={`relative mt-4 flex items-center gap-4 rounded-[20px] bg-white ${compact ? 'p-3' : 'p-3.5'} text-[var(--ink)]`}>
         <div className="relative shrink-0">
-          <QRCode value="https://waslmed.app/p/WSL01934471" size={compact ? 84 : 104} fgColor="#1D2B36" level="H" />
+          <QRCode value={value} size={size ?? (compact ? 84 : 104)} fgColor="#1D2B36" level="H" />
           <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-[10px] bg-white p-[3px]">
             <MarkTile className={compact ? 'h-6 w-6' : 'h-7 w-7'} />
           </span>

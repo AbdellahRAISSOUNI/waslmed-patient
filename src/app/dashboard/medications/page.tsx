@@ -1,796 +1,240 @@
 'use client';
 
-import { useState, useEffect, FormEvent } from 'react';
-import { useSession } from 'next-auth/react';
+import { useMemo, useState } from 'react';
 import DashboardLayout from '@/components/dashboard/DashboardLayout';
-import { PlusCircleIcon, XCircleIcon, PencilSquareIcon, CheckIcon } from '@heroicons/react/24/outline';
-import { motion, AnimatePresence } from 'framer-motion';
-import Link from 'next/link';
+import { PillsArt } from '@/components/app/Art';
+import { PageHead, HeadButton, Card, CardTitle, Tag, Tabs, Sheet, Field, Empty, tones, type Tone } from '@/components/app/Kit';
+import { useRecord, fmtDate } from '@/lib/hooks/useRecord';
+import { type Rec } from '@/lib/demo';
+import { IcCheck } from '@/components/fun/Icons';
 
-// Define TypeScript interfaces
-interface Medication {
-  name: string;
-  dosage: string;
-  frequency: string;
-  startDate: string;
-  endDate: string;
-  prescribedBy: string;
-  purpose: string;
-  instructions?: string;
-  refillsRemaining?: string;
-  sideEffects?: string;
-  status?: string;
+type Med = Rec['medications'][number];
+const blank: Med = { name: '', dosage: '', frequency: '', startDate: '', endDate: '', prescribedBy: '', purpose: '', instructions: '', refillsRemaining: '', status: 'Active' };
+
+function slotOf(m: Med): 'Morning' | 'Evening' | 'When needed' {
+  const f = m.frequency.toLowerCase();
+  if (f.includes('when needed') || f.includes('as needed')) return 'When needed';
+  if (f.includes('evening') || f.includes('night') || /\b(1[7-9]|2\d):/.test(f)) return 'Evening';
+  return 'Morning';
+}
+const slotTone: Record<string, Tone> = { Morning: 'sun', Evening: 'grape', 'When needed': 'sky' };
+
+// A drawn pill or inhaler, coloured by when it is taken.
+function MedIcon({ m, tone }: { m: Med; tone: Tone }) {
+  const t = tones[tone];
+  const inhaler = /inhaler|puff/i.test(m.name + m.dosage);
+  return (
+    <span className="grid h-14 w-14 shrink-0 place-items-center rounded-[18px]" style={{ background: t.soft }}>
+      <svg viewBox="0 0 40 40" className="h-9 w-9" aria-hidden>
+        {inhaler ? (
+          <g>
+            <rect x="12" y="5" width="14" height="22" rx="5" fill={t.bg} />
+            <rect x="12" y="5" width="14" height="6" rx="3" fill="#fff" opacity=".35" />
+            <path d="M14 25h16a4 4 0 0 1 4 4v3a3 3 0 0 1-3 3H17a3 3 0 0 1-3-3z" fill={t.edge} />
+            <rect x="27" y="28" width="5" height="4" rx="1.5" fill="#fff" opacity=".6" />
+          </g>
+        ) : (
+          <g transform="rotate(-35 20 20)">
+            <rect x="6" y="13" width="28" height="14" rx="7" fill="#fff" stroke={t.edge} strokeWidth="2.5" />
+            <path d="M20 13h7a7 7 0 0 1 0 14h-7z" fill={t.bg} />
+            <rect x="9" y="16" width="7" height="3" rx="1.5" fill={t.soft} />
+          </g>
+        )}
+      </svg>
+    </span>
+  );
 }
 
-export default function MedicationsPage() {
-  const { data: session, status } = useSession();
-  const [loading, setLoading] = useState(true);
-  const [medications, setMedications] = useState<Medication[]>([]);
-  const [editingIndex, setEditingIndex] = useState(-1);
-  const [savingIndex, setSavingIndex] = useState(-1);
-  const [errorMessage, setErrorMessage] = useState('');
-  const [successMessage, setSuccessMessage] = useState('');
-  
-  // Form state for new medication
-  const [showNewForm, setShowNewForm] = useState(false);
-  const [newMedication, setNewMedication] = useState<Medication>({
-    name: '',
-    dosage: '',
-    frequency: '',
-    startDate: '',
-    endDate: '',
-    prescribedBy: '',
-    purpose: '',
-    instructions: '',
-    refillsRemaining: '',
-    sideEffects: '',
-    status: 'Active'
-  });
+export default function MedicinesPage() {
+  const { record, save, demo } = useRecord();
+  const meds = record.medications || [];
+  const [tab, setTab] = useState<'Active' | 'Stopped'>('Active');
+  const [taken, setTaken] = useState<Record<string, boolean>>({ Levothyroxine: true, 'Vitamin D3': true });
+  const [edit, setEdit] = useState<{ i: number; m: Med } | null>(null);
 
-  // Form state for editing
-  const [editForm, setEditForm] = useState<Medication>({
-    name: '',
-    dosage: '',
-    frequency: '',
-    startDate: '',
-    endDate: '',
-    prescribedBy: '',
-    purpose: '',
-    instructions: '',
-    refillsRemaining: '',
-    sideEffects: '',
-    status: 'Active'
-  });
+  const active = meds.filter((m) => m.status !== 'Stopped');
+  const stopped = meds.filter((m) => m.status === 'Stopped');
+  const groups = useMemo(() => {
+    const g: Record<string, Med[]> = { Morning: [], Evening: [], 'When needed': [] };
+    active.forEach((m) => g[slotOf(m)].push(m));
+    return g;
+  }, [active]);
+  const scheduled = active.filter((m) => slotOf(m) !== 'When needed');
+  const done = scheduled.filter((m) => taken[m.name]).length;
+  const lowRefills = active.filter((m) => m.refillsRemaining !== '' && Number(m.refillsRemaining) === 0);
 
-  useEffect(() => {
-    if (status === 'authenticated') {
-      fetchMedications();
-    }
-  }, [status]);
-
-  const fetchMedications = async () => {
-    try {
-      setLoading(true);
-      const response = await fetch('/api/medical-record');
-      
-      if (!response.ok) {
-        throw new Error('Failed to fetch medical record');
-      }
-      
-      const data = await response.json();
-      
-      // Ensure all medication fields are properly typed
-      const formattedMedications = (data.medications || []).map((med: any) => ({
-        name: med.name || '',
-        dosage: med.dosage || '',
-        frequency: med.frequency || '',
-        startDate: med.startDate || '',
-        endDate: med.endDate || '',
-        prescribedBy: med.prescribedBy || '',
-        purpose: med.purpose || '',
-        instructions: med.instructions || '',
-        refillsRemaining: med.refillsRemaining || '',
-        sideEffects: med.sideEffects || '',
-        status: med.status || 'Active'
-      }));
-      
-      setMedications(formattedMedications);
-    } catch (error) {
-      console.error('Error fetching medications:', error);
-      setErrorMessage('Failed to load your medications. Please try again later.');
-    } finally {
-      setLoading(false);
-    }
+  const open = (m?: Med) => setEdit(m ? { i: meds.indexOf(m), m: { ...m } } : { i: -1, m: { ...blank } });
+  const commit = async () => {
+    if (!edit || !edit.m.name.trim()) return;
+    const next = [...meds];
+    if (edit.i >= 0) next[edit.i] = edit.m; else next.unshift(edit.m);
+    await save({ medications: next });
+    setEdit(null);
+  };
+  const setStatus = async (m: Med, status: string) => {
+    const next = meds.map((x) => (x === m ? { ...x, status, endDate: status === 'Stopped' ? new Date().toISOString().slice(0, 10) : x.endDate } : x));
+    await save({ medications: next });
+  };
+  const remove = async () => {
+    if (!edit || edit.i < 0) return;
+    await save({ medications: meds.filter((_, i) => i !== edit.i) });
+    setEdit(null);
   };
 
-  const handleNewMedicationChange = (field: keyof Medication, value: string) => {
-    setNewMedication(prev => ({
-      ...prev,
-      [field]: value
-    }));
-  };
-
-  const handleEditFormChange = (field: keyof Medication, value: string) => {
-    setEditForm(prev => ({
-      ...prev,
-      [field]: value
-    }));
-  };
-
-  const startEditing = (index: number) => {
-    const medication = medications[index];
-    setEditForm({
-      name: medication.name || '',
-      dosage: medication.dosage || '',
-      frequency: medication.frequency || '',
-      startDate: medication.startDate || '',
-      endDate: medication.endDate || '',
-      prescribedBy: medication.prescribedBy || '',
-      purpose: medication.purpose || '',
-      instructions: medication.instructions || '',
-      refillsRemaining: medication.refillsRemaining || '',
-      sideEffects: medication.sideEffects || '',
-      status: medication.status || 'Active'
-    });
-    setEditingIndex(index);
-  };
-
-  const cancelEditing = () => {
-    setEditingIndex(-1);
-  };
-
-  const resetNewForm = () => {
-    setNewMedication({
-      name: '',
-      dosage: '',
-      frequency: '',
-      startDate: '',
-      endDate: '',
-      prescribedBy: '',
-      purpose: '',
-      instructions: '',
-      refillsRemaining: '',
-      sideEffects: '',
-      status: 'Active'
-    });
-    setShowNewForm(false);
-  };
-
-  const addMedication = async () => {
-    if (!newMedication.name) {
-      setErrorMessage('Medication name is required.');
-      return;
-    }
-
-    try {
-      setSavingIndex(-2); // Special index for new medication
-      
-      // Get current medical record
-      const response = await fetch('/api/medical-record');
-      if (!response.ok) throw new Error('Failed to fetch medical record');
-      
-      const medicalRecord = await response.json();
-      
-      // Add new medication to array
-      const updatedMedications = [...(medicalRecord.medications || []), newMedication];
-      
-      // Update medical record
-      const updateResponse = await fetch('/api/medical-record', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          ...medicalRecord,
-          medications: updatedMedications
-        })
-      });
-      
-      if (!updateResponse.ok) throw new Error('Failed to update medical record');
-      
-      // Refresh medications
-      await fetchMedications();
-      
-      // Reset form and show success message
-      resetNewForm();
-      setSuccessMessage('Medication added successfully!');
-      setTimeout(() => setSuccessMessage(''), 3000);
-    } catch (error) {
-      console.error('Error adding medication:', error);
-      setErrorMessage('Failed to add medication. Please try again.');
-      setTimeout(() => setErrorMessage(''), 3000);
-    } finally {
-      setSavingIndex(-1);
-    }
-  };
-
-  const updateMedication = async (index: number) => {
-    try {
-      setSavingIndex(index);
-      
-      // Get current medical record
-      const response = await fetch('/api/medical-record');
-      if (!response.ok) throw new Error('Failed to fetch medical record');
-      
-      const medicalRecord = await response.json();
-      
-      // Update medication at index
-      const updatedMedications = [...(medicalRecord.medications || [])];
-      updatedMedications[index] = editForm;
-      
-      // Update medical record
-      const updateResponse = await fetch('/api/medical-record', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          ...medicalRecord,
-          medications: updatedMedications
-        })
-      });
-      
-      if (!updateResponse.ok) throw new Error('Failed to update medical record');
-      
-      // Refresh medications
-      await fetchMedications();
-      
-      // Reset editing state and show success message
-      setEditingIndex(-1);
-      setSuccessMessage('Medication updated successfully!');
-      setTimeout(() => setSuccessMessage(''), 3000);
-    } catch (error) {
-      console.error('Error updating medication:', error);
-      setErrorMessage('Failed to update medication. Please try again.');
-      setTimeout(() => setErrorMessage(''), 3000);
-    } finally {
-      setSavingIndex(-1);
-    }
-  };
-
-  const removeMedication = async (index: number) => {
-    try {
-      setSavingIndex(index);
-      
-      // Get current medical record
-      const response = await fetch('/api/medical-record');
-      if (!response.ok) throw new Error('Failed to fetch medical record');
-      
-      const medicalRecord = await response.json();
-      
-      // Remove medication at index
-      const updatedMedications = [...(medicalRecord.medications || [])];
-      updatedMedications.splice(index, 1);
-      
-      // Update medical record
-      const updateResponse = await fetch('/api/medical-record', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          ...medicalRecord,
-          medications: updatedMedications
-        })
-      });
-      
-      if (!updateResponse.ok) throw new Error('Failed to update medical record');
-      
-      // Refresh medications
-      await fetchMedications();
-      
-      // Show success message
-      setSuccessMessage('Medication removed successfully!');
-      setTimeout(() => setSuccessMessage(''), 3000);
-    } catch (error) {
-      console.error('Error removing medication:', error);
-      setErrorMessage('Failed to remove medication. Please try again.');
-      setTimeout(() => setErrorMessage(''), 3000);
-    } finally {
-      setSavingIndex(-1);
-    }
-  };
-
-  // UI Components
-  interface MedicationFormProps {
-    medication: Medication;
-    onChange: (field: keyof Medication, value: string) => void;
-    isNew?: boolean;
-  }
-  
-  const MedicationForm = ({ medication, onChange, isNew = false }: MedicationFormProps) => {
-    // Use a local form state instead of directly modifying parent state
-    const [localForm, setLocalForm] = useState<Medication>(medication);
-    
-    // Update local form state on input change
-    const handleInputChange = (field: keyof Medication, value: string) => {
-      setLocalForm(prev => ({
-        ...prev,
-        [field]: value
-      }));
-      // Update parent state
-      onChange(field, value);
-    };
-    
-    // Update local form when medication prop changes
-    useEffect(() => {
-      setLocalForm(medication);
-    }, [medication]);
-    
-    return (
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div>
-          <label className="block text-sm font-medium text-gray-700">
-            Medication Name <span className="text-red-500">*</span>
-          </label>
-          <input
-            type="text"
-            value={localForm.name}
-            onChange={(e) => handleInputChange('name', e.target.value)}
-            className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-emerald-500 focus:ring-emerald-500"
-            placeholder="e.g., Aspirin, Metformin"
-            required
-          />
-        </div>
-        
-        <div>
-          <label className="block text-sm font-medium text-gray-700">
-            Dosage
-          </label>
-          <input
-            type="text"
-            value={localForm.dosage}
-            onChange={(e) => handleInputChange('dosage', e.target.value)}
-            className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-emerald-500 focus:ring-emerald-500"
-            placeholder="e.g., 81mg, 500mg"
-          />
-        </div>
-        
-        <div>
-          <label className="block text-sm font-medium text-gray-700">
-            Frequency
-          </label>
-          <input
-            type="text"
-            value={localForm.frequency}
-            onChange={(e) => handleInputChange('frequency', e.target.value)}
-            className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-emerald-500 focus:ring-emerald-500"
-            placeholder="e.g., Once daily, Twice daily"
-          />
-        </div>
-        
-        <div>
-          <label className="block text-sm font-medium text-gray-700">
-            Start Date
-          </label>
-          <input
-            type="date"
-            value={localForm.startDate}
-            onChange={(e) => handleInputChange('startDate', e.target.value)}
-            className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-emerald-500 focus:ring-emerald-500"
-          />
-        </div>
-        
-        <div>
-          <label className="block text-sm font-medium text-gray-700">
-            End Date (if applicable)
-          </label>
-          <input
-            type="date"
-            value={localForm.endDate}
-            onChange={(e) => handleInputChange('endDate', e.target.value)}
-            className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-emerald-500 focus:ring-emerald-500"
-          />
-        </div>
-        
-        <div>
-          <label className="block text-sm font-medium text-gray-700">
-            Prescribed By
-          </label>
-          <input
-            type="text"
-            value={localForm.prescribedBy}
-            onChange={(e) => handleInputChange('prescribedBy', e.target.value)}
-            className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-emerald-500 focus:ring-emerald-500"
-            placeholder="Healthcare provider's name"
-          />
-        </div>
-        
-        <div>
-          <label className="block text-sm font-medium text-gray-700">
-            Instructions
-          </label>
-          <input
-            type="text"
-            value={localForm.instructions || ''}
-            onChange={(e) => handleInputChange('instructions', e.target.value)}
-            className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-emerald-500 focus:ring-emerald-500"
-            placeholder="e.g., Take with meals"
-          />
-        </div>
-        
-        <div>
-          <label className="block text-sm font-medium text-gray-700">
-            Refills Remaining
-          </label>
-          <input
-            type="text"
-            value={localForm.refillsRemaining || ''}
-            onChange={(e) => handleInputChange('refillsRemaining', e.target.value)}
-            className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-emerald-500 focus:ring-emerald-500"
-            placeholder="e.g., 3 refills remaining"
-          />
-        </div>
-        
-        <div>
-          <label className="block text-sm font-medium text-gray-700">
-            Status
-          </label>
-          <select
-            value={localForm.status || 'Active'}
-            onChange={(e) => handleInputChange('status', e.target.value)}
-            className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-emerald-500 focus:ring-emerald-500"
-          >
-            <option value="Active">Active</option>
-            <option value="Inactive">Inactive</option>
-            <option value="Completed">Completed</option>
-          </select>
-        </div>
-        
-        <div className="md:col-span-2">
-          <label className="block text-sm font-medium text-gray-700">
-            Purpose
-          </label>
-          <textarea
-            value={localForm.purpose}
-            onChange={(e) => handleInputChange('purpose', e.target.value)}
-            rows={2}
-            className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-emerald-500 focus:ring-emerald-500"
-            placeholder="Reason for taking this medication"
-          />
-        </div>
-        
-        <div className="md:col-span-2">
-          <label className="block text-sm font-medium text-gray-700">
-            Side Effects
-          </label>
-          <textarea
-            value={localForm.sideEffects || ''}
-            onChange={(e) => handleInputChange('sideEffects', e.target.value)}
-            rows={2}
-            className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-emerald-500 focus:ring-emerald-500"
-            placeholder="Any side effects you've experienced"
-          />
-        </div>
-      </div>
-    );
-  };
-  
-  const renderMedicationCard = (medication: Medication, index: number) => {
-    const isEditing = editingIndex === index;
-    const isSaving = savingIndex === index;
-    
-    // Set default values for new fields if they don't exist
-    const status = medication.status || 'Active';
-    const instructions = medication.instructions || 'Take with meals';
-    const refillsRemaining = medication.refillsRemaining || '2 refills remaining';
-    const sideEffects = medication.sideEffects || 'None reported';
-    
-    return (
-      <motion.div 
-        key={index}
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        exit={{ opacity: 0, y: -20 }}
-        transition={{ duration: 0.3 }}
-        className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden"
-      >
-        {isEditing ? (
-          <div className="p-5">
-            <MedicationForm medication={editForm} onChange={handleEditFormChange} />
-            <div className="mt-4 flex justify-end space-x-3">
-              <button
-                type="button"
-                onClick={cancelEditing}
-                disabled={isSaving}
-                className="inline-flex items-center px-3 py-2 border border-gray-300 shadow-sm text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-emerald-500"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={() => updateMedication(index)}
-                disabled={isSaving}
-                className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-emerald-600 hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-emerald-500"
-              >
-                {isSaving ? 'Saving...' : 'Save Changes'}
-              </button>
-            </div>
-          </div>
-        ) : (
-          <>
-            <div className="p-5">
-              <div className="flex justify-between items-start">
-                <div className="flex-grow">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <div className="flex items-center">
-                        <h3 className="text-lg font-semibold text-gray-900">{medication.name}</h3>
-                        {medication.dosage && (
-                          <span className="ml-2 px-2 py-1 bg-blue-50 text-blue-700 rounded text-sm">{medication.dosage}</span>
-                        )}
-                      </div>
-                      <p className="text-gray-500">{medication.purpose}</p>
-                    </div>
-                    <div className="ml-4">
-                      <span className={`inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-emerald-50 text-emerald-700`}>
-                        {status}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-                <div className="flex space-x-2 ml-4">
-                  <button
-                    type="button"
-                    onClick={() => startEditing(index)}
-                    disabled={isSaving}
-                    className="text-emerald-600 hover:text-emerald-800"
-                  >
-                    <PencilSquareIcon className="h-5 w-5" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => removeMedication(index)}
-                    disabled={isSaving}
-                    className="text-red-500 hover:text-red-700"
-                  >
-                    {isSaving ? (
-                      <div className="h-5 w-5 border-2 border-red-500 border-t-transparent rounded-full animate-spin"></div>
-                    ) : (
-                      <XCircleIcon className="h-5 w-5" />
-                    )}
-                  </button>
-                </div>
-              </div>
-              
-              <div className="mt-4 grid grid-cols-2 gap-y-3">
-                <div className="flex items-start">
-                  <div className="flex-shrink-0 text-gray-400 mt-1 mr-2">
-                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-5 h-5">
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
-                    </svg>
-                  </div>
-                  <div>
-                    <span className="text-gray-800 font-medium">{medication.frequency}</span>
-                  </div>
-                </div>
-                
-                <div className="flex items-start">
-                  <div className="flex-shrink-0 text-gray-400 mt-1 mr-2">
-                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-5 h-5">
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z" />
-                    </svg>
-                  </div>
-                  <div>
-                    <span className="text-gray-800 font-medium">Dr. {medication.prescribedBy}</span>
-                  </div>
-                </div>
-                
-                <div className="flex items-start">
-                  <div className="flex-shrink-0 text-gray-400 mt-1 mr-2">
-                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-5 h-5">
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 9v7.5" />
-                    </svg>
-                  </div>
-                  <div>
-                    <span className="text-gray-800 font-medium">Started: {new Date(medication.startDate).toLocaleDateString()}</span>
-                  </div>
-                </div>
-                
-                <div className="flex items-start">
-                  <div className="flex-shrink-0 text-gray-400 mt-1 mr-2">
-                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-5 h-5">
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99" />
-                    </svg>
-                  </div>
-                  <div>
-                    <span className="text-gray-800 font-medium">{refillsRemaining}</span>
-                  </div>
-                </div>
-              </div>
-              
-              <div className="mt-4">
-                <div className="flex items-start text-amber-600">
-                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-5 h-5 mr-2 flex-shrink-0 mt-0.5">
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z" />
-                  </svg>
-                  <div>
-                    <div className="font-medium">Instructions:</div>
-                    <div className="text-gray-600">{instructions}</div>
-                  </div>
-                </div>
-              </div>
-              
-              {sideEffects && (
-                <div className="mt-3">
-                  <span className="text-sm font-medium text-gray-500">Side Effects:</span>
-                  <p className="mt-1 text-sm text-gray-600">{sideEffects}</p>
-                </div>
-              )}
-              
-              <div className="mt-6">
-                <button
-                  type="button"
-                  className="w-full inline-flex justify-center items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-emerald-700 bg-emerald-50 hover:bg-emerald-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-emerald-500"
-                >
-                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-5 h-5 mr-2">
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M7.5 7.5h-.75A2.25 2.25 0 0 0 4.5 9.75v7.5a2.25 2.25 0 0 0 2.25 2.25h7.5a2.25 2.25 0 0 0 2.25-2.25v-7.5a2.25 2.25 0 0 0-2.25-2.25h-.75m-6 3.75 3 3m0 0 3-3m-3 3V1.5m6 9h.75a2.25 2.25 0 0 1 2.25 2.25v7.5a2.25 2.25 0 0 1-2.25 2.25h-7.5a2.25 2.25 0 0 1-2.25-2.25v-.75" />
-                  </svg>
-                  Request Refill
-                </button>
-              </div>
-            </div>
-          </>
-        )}
-      </motion.div>
-    );
-  };
+  const list = tab === 'Active' ? active : stopped;
 
   return (
-    <DashboardLayout title="Current Medications">
-      <div className="space-y-6">
-        {/* Alert messages */}
-        <AnimatePresence>
-          {errorMessage && (
-            <motion.div
-              initial={{ opacity: 0, y: -10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0 }}
-              className="bg-red-50 border-l-4 border-red-400 p-4"
-            >
-              <div className="flex">
-                <div className="flex-shrink-0">
-                  <svg className="h-5 w-5 text-red-400" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
-                    <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
-                  </svg>
-                </div>
-                <div className="ml-3">
-                  <p className="text-sm text-red-700">{errorMessage}</p>
-                </div>
-              </div>
-            </motion.div>
-          )}
-          
-          {successMessage && (
-            <motion.div
-              initial={{ opacity: 0, y: -10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0 }}
-              className="bg-green-50 border-l-4 border-green-400 p-4"
-            >
-              <div className="flex">
-                <div className="flex-shrink-0">
-                  <CheckIcon className="h-5 w-5 text-green-400" />
-                </div>
-                <div className="ml-3">
-                  <p className="text-sm text-green-700">{successMessage}</p>
-                </div>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
+    <DashboardLayout title="Medicines">
+      <div className="mx-auto max-w-[1120px] space-y-6 px-4 py-6 sm:px-8 lg:py-8">
+        <PageHead tone="leaf" title="Your medicines" sub={`${active.length} medicines you take now. Tick them off as you go, and your doctors see the same list.`} art={<PillsArt className="w-full" />}>
+          <HeadButton onClick={() => open()} edge="var(--leaf-dark)">Add a medicine</HeadButton>
+        </PageHead>
 
-        {/* Header with add button */}
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-          <div className="flex items-start">
-            <div className="inline-flex items-center justify-center w-12 h-12 rounded-lg bg-emerald-100 mr-4">
-              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-7 h-7 text-emerald-600">
-                <path d="M11.25 4.533A9.707 9.707 0 0 0 6 3a9.735 9.735 0 0 0-3.25.555.75.75 0 0 0-.5.707v14.25a.75.75 0 0 0 1 .707A8.237 8.237 0 0 1 6 18.75c1.995 0 3.823.707 5.25 1.886V4.533ZM12.75 20.636A8.214 8.214 0 0 1 18 18.75c.966 0 1.89.166 2.75.47a.75.75 0 0 0 1-.708V4.262a.75.75 0 0 0-.5-.707A9.735 9.735 0 0 0 18 3a9.707 9.707 0 0 0-5.25 1.533v16.103Z" />
-              </svg>
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+          <Card>
+            <CardTitle aside={<span className="tnum text-[14px] font-black text-[var(--leaf-dark)]">{done} of {scheduled.length} taken</span>}>Today, Friday 18 December</CardTitle>
+            <div className="mb-5 h-3 overflow-hidden rounded-full bg-[var(--soft)]">
+              <div className="h-full rounded-full bg-[var(--leaf)] transition-[width] duration-500" style={{ width: `${scheduled.length ? (done / scheduled.length) * 100 : 0}%` }} />
             </div>
-            <div>
-              <h2 className="text-2xl font-bold text-gray-900">Current Medications</h2>
-              <p className="mt-1 text-sm text-gray-500">
-                Manage your current medications, prescriptions, and supplements.
-              </p>
+            <div className="space-y-5">
+              {(['Morning', 'Evening', 'When needed'] as const).map((slot) => groups[slot].length > 0 && (
+                <div key={slot}>
+                  <p className="mb-2.5 text-[14px] font-black" style={{ color: tones[slotTone[slot]].ink }}>{slot}</p>
+                  <ul className="space-y-2.5">
+                    {groups[slot].map((m) => {
+                      const on = !!taken[m.name];
+                      const needed = slot === 'When needed';
+                      return (
+                        <li key={m.name} className="flex items-center gap-3.5 rounded-[18px] border-2 border-[var(--hair)] p-3">
+                          <MedIcon m={m} tone={slotTone[slot]} />
+                          <div className="min-w-0 flex-1">
+                            <p className="text-[16px] font-black leading-tight">{m.name}</p>
+                            <p className="truncate text-[13.5px] font-bold text-[var(--muted)]">{m.dosage}, {m.frequency.toLowerCase()}</p>
+                          </div>
+                          {needed ? (
+                            <span className="shrink-0"><span className="hidden sm:inline"><Tag tone="sky">Only if you need it</Tag></span><span className="sm:hidden"><Tag tone="sky">As needed</Tag></span></span>
+                          ) : (
+                            <button
+                              onClick={() => setTaken((t) => ({ ...t, [m.name]: !on }))}
+                              aria-pressed={on}
+                              aria-label={on ? `Mark ${m.name} as not taken` : `Mark ${m.name} as taken`}
+                              className={`grid h-12 w-12 shrink-0 place-items-center rounded-full border-2 transition-colors ${on ? 'border-[var(--leaf)] bg-[var(--leaf)] text-white shadow-[0_4px_0_var(--leaf-dark)]' : 'border-[var(--hair)] bg-white text-transparent shadow-[0_4px_0_var(--hair)] hover:text-[var(--hair)]'}`}
+                            >
+                              <IcCheck className="h-6 w-6" />
+                            </button>
+                          )}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              ))}
             </div>
+          </Card>
+
+          <div className="space-y-6">
+            {lowRefills.length > 0 && (
+              <Card className="border-[var(--sun)] bg-[#FFF8E1]" >
+                <div className="flex items-start gap-3.5">
+                  <span className="grid h-12 w-12 shrink-0 place-items-center rounded-[16px] bg-[var(--sun)] text-[22px] font-black text-[var(--ink)]" style={{ boxShadow: '0 4px 0 var(--sun-dark)' }}>!</span>
+                  <div>
+                    <p className="text-[16px] font-black">Refill needed soon</p>
+                    <p className="text-[14px] font-bold text-[var(--ink-2)]">{lowRefills.map((m) => m.name).join(' and ')} {lowRefills.length > 1 ? 'have' : 'has'} no refills left. Ask {lowRefills[0].prescribedBy} for a new prescription.</p>
+                  </div>
+                </div>
+              </Card>
+            )}
+            <Card>
+              <CardTitle>This week</CardTitle>
+              <div className="flex justify-between gap-1.5">
+                {['Sa', 'Su', 'Mo', 'Tu', 'We', 'Th', 'Fr'].map((d, i) => {
+                  const full = i < 6;
+                  const today = i === 6;
+                  return (
+                    <div key={d} className="flex flex-col items-center gap-1.5">
+                      <span className={`grid h-9 w-9 place-items-center rounded-full sm:h-11 sm:w-11 ${full ? 'bg-[var(--leaf)] text-white shadow-[0_3px_0_var(--leaf-dark)]' : today ? 'border-[3px] border-dashed border-[var(--leaf)] text-[var(--leaf-dark)]' : 'bg-[var(--soft)]'}`}>
+                        {full ? <IcCheck className="h-5 w-5" /> : <span className="tnum text-[12px] font-black">{done}/{scheduled.length}</span>}
+                      </span>
+                      <span className={`text-[12.5px] font-black ${today ? 'text-[var(--ink)]' : 'text-[var(--muted)]'}`}>{d}</span>
+                    </div>
+                  );
+                })}
+              </div>
+              <p className="mt-4 text-[14px] font-bold text-[var(--muted)]">Every scheduled dose taken for six days in a row.</p>
+            </Card>
+            {demo && (
+              <p className="px-1 text-[13px] font-bold text-[var(--muted)]">This is a sample record, so changes stay on this screen.</p>
+            )}
           </div>
-          
-          <button
-            type="button"
-            onClick={() => setShowNewForm(!showNewForm)}
-            className="inline-flex items-center px-4 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-emerald-600 hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-emerald-500"
-          >
-            <PlusCircleIcon className="-ml-1 mr-2 h-5 w-5" />
-            Add Medication
-          </button>
         </div>
 
-        {/* New medication form */}
-        <AnimatePresence>
-          {showNewForm && (
-            <motion.div
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: 'auto' }}
-              exit={{ opacity: 0, height: 0 }}
-              className="bg-white rounded-lg shadow-md overflow-hidden border border-gray-100"
-            >
-              <div className="p-5">
-                <h3 className="text-lg font-medium text-gray-900 mb-4">Add New Medication</h3>
-                <MedicationForm medication={newMedication} onChange={handleNewMedicationChange} isNew={true} />
-                <div className="mt-4 flex justify-end space-x-3">
-                  <button
-                    type="button"
-                    onClick={resetNewForm}
-                    disabled={savingIndex === -2}
-                    className="inline-flex items-center px-3 py-2 border border-gray-300 shadow-sm text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-emerald-500"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="button"
-                    onClick={addMedication}
-                    disabled={savingIndex === -2}
-                    className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-emerald-600 hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-emerald-500"
-                  >
-                    {savingIndex === -2 ? (
-                      <>
-                        <div className="h-4 w-4 mr-2 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                        Saving...
-                      </>
-                    ) : (
-                      'Add Medication'
-                    )}
-                  </button>
-                </div>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-
-        {/* Medications list */}
-        {loading ? (
-          <div className="flex justify-center items-center py-10">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-emerald-500"></div>
+        <Card>
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-[20px] font-black tracking-[-0.02em]">All medicines</h2>
+            <Tabs value={tab} onChange={setTab} items={[{ v: 'Active', label: 'Taking now', count: active.length }, { v: 'Stopped', label: 'Stopped', count: stopped.length }]} />
           </div>
-        ) : medications.length === 0 ? (
-          <div className="bg-white/50 rounded-lg p-8 text-center">
-            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1} stroke="currentColor" className="mx-auto h-12 w-12 text-gray-400">
-              <path strokeLinecap="round" strokeLinejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
-            </svg>
-            <h3 className="mt-2 text-lg font-medium text-gray-900">No medications found</h3>
-            <p className="mt-1 text-sm text-gray-500">
-              You haven't added any medications to your medical record yet.
-            </p>
-            <div className="mt-6">
-              <button
-                type="button"
-                onClick={() => setShowNewForm(true)}
-                className="inline-flex items-center px-4 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-emerald-600 hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-emerald-500"
-              >
-                <PlusCircleIcon className="-ml-1 mr-2 h-5 w-5" />
-                Add Your First Medication
-              </button>
+          {list.length === 0 ? (
+            <Empty title={tab === 'Active' ? 'No medicines yet' : 'Nothing stopped'} sub={tab === 'Active' ? 'Add what you take, so a doctor sees it at your next scan.' : 'Medicines you stop will move here, with the date you stopped.'} action={tab === 'Active' ? <button className="btn3d btn-leaf px-5 py-3 text-[15px]" onClick={() => open()}>Add a medicine</button> : undefined} />
+          ) : (
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              {list.map((m) => {
+                const tone = m.status === 'Stopped' ? 'berry' : slotTone[slotOf(m)];
+                const refills = m.refillsRemaining === '' ? null : Number(m.refillsRemaining);
+                return (
+                  <article key={m.name} className="rounded-[20px] border-2 border-[var(--hair)] p-4">
+                    <div className="flex items-start gap-3.5">
+                      <MedIcon m={m} tone={tone} />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2">
+                          <p className="truncate text-[17px] font-black">{m.name}</p>
+                          {m.status === 'Stopped' && <Tag tone="berry">Stopped</Tag>}
+                        </div>
+                        <p className="text-[14px] font-bold text-[var(--ink-2)]">{m.dosage}, {m.frequency.toLowerCase()}</p>
+                        {m.purpose && <p className="text-[13.5px] font-bold text-[var(--muted)]">Used for: {m.purpose}</p>}
+                      </div>
+                    </div>
+                    <dl className="mt-3.5 grid grid-cols-2 gap-2.5 rounded-[14px] bg-[var(--soft)] p-3 text-[13px]">
+                      <div><dt className="font-bold text-[var(--muted)]">Prescribed by</dt><dd className="truncate font-extrabold">{m.prescribedBy || 'Not set'}</dd></div>
+                      <div><dt className="font-bold text-[var(--muted)]">{m.status === 'Stopped' ? 'Stopped on' : 'Since'}</dt><dd className="font-extrabold">{fmtDate(m.status === 'Stopped' ? m.endDate : m.startDate)}</dd></div>
+                      {m.instructions && <div className="col-span-2"><dt className="font-bold text-[var(--muted)]">How to take it</dt><dd className="font-extrabold">{m.instructions}</dd></div>}
+                      {refills !== null && m.status !== 'Stopped' && (
+                        <div className="col-span-2"><dt className="font-bold text-[var(--muted)]">Refills left</dt><dd className={`tnum font-extrabold ${refills === 0 ? 'text-[var(--sun-dark)]' : ''}`}>{refills === 0 ? 'None, ask for a new prescription' : refills}</dd></div>
+                      )}
+                    </dl>
+                    <div className="mt-3.5 flex gap-2">
+                      <button className="btn3d btn-white flex-1 py-2.5 text-[14px]" onClick={() => open(m)}>Edit</button>
+                      {m.status === 'Stopped'
+                        ? <button className="btn3d btn-white flex-1 py-2.5 text-[14px]" onClick={() => setStatus(m, 'Active')}>Take again</button>
+                        : <button className="btn3d btn-white flex-1 py-2.5 text-[14px]" onClick={() => setStatus(m, 'Stopped')}>Mark as stopped</button>}
+                    </div>
+                  </article>
+                );
+              })}
             </div>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <AnimatePresence>
-              {medications.map((medication, index) => renderMedicationCard(medication, index))}
-            </AnimatePresence>
+          )}
+        </Card>
+      </div>
+
+      <Sheet open={!!edit} onClose={() => setEdit(null)} title={edit?.i === -1 ? 'Add a medicine' : 'Edit medicine'}>
+        {edit && (
+          <div className="space-y-3.5">
+            <Field label="Name" value={edit.m.name} onChange={(v) => setEdit({ ...edit, m: { ...edit.m, name: v } })} placeholder="For example, Ventolin" />
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Dose" value={edit.m.dosage} onChange={(v) => setEdit({ ...edit, m: { ...edit.m, dosage: v } })} placeholder="500 mg" />
+              <Field label="Refills left" value={edit.m.refillsRemaining} onChange={(v) => setEdit({ ...edit, m: { ...edit.m, refillsRemaining: v } })} placeholder="2" type="number" />
+            </div>
+            <Field label="When you take it" value={edit.m.frequency} onChange={(v) => setEdit({ ...edit, m: { ...edit.m, frequency: v } })} placeholder="Every morning, 08:00" />
+            <Field label="What it's for" value={edit.m.purpose} onChange={(v) => setEdit({ ...edit, m: { ...edit.m, purpose: v } })} placeholder="Blood pressure" />
+            <Field label="Prescribed by" value={edit.m.prescribedBy} onChange={(v) => setEdit({ ...edit, m: { ...edit.m, prescribedBy: v } })} placeholder="Dr. Benali" />
+            <Field label="How to take it" value={edit.m.instructions} onChange={(v) => setEdit({ ...edit, m: { ...edit.m, instructions: v } })} placeholder="With food" />
+            <Field label="Started on" value={edit.m.startDate} onChange={(v) => setEdit({ ...edit, m: { ...edit.m, startDate: v } })} type="date" />
+            <div className="flex gap-2.5 pt-2">
+              {edit.i >= 0 && <button className="btn3d btn-white px-4 py-3 text-[15px] text-[var(--berry-dark)]" onClick={remove}>Remove</button>}
+              <button className="btn3d btn-leaf flex-1 py-3 text-[15px] disabled:opacity-50" disabled={!edit.m.name.trim()} onClick={commit}>{edit.i === -1 ? 'Add medicine' : 'Save changes'}</button>
+            </div>
           </div>
         )}
-
-        {/* Link to full medical record */}
-        <div className="mt-8 text-center">
-          <p className="text-sm text-gray-500">
-            Need to update other medical information?
-          </p>
-          <Link 
-            href="/dashboard/medical-record" 
-            className="mt-2 inline-flex items-center text-sm font-medium text-emerald-600 hover:text-emerald-700"
-          >
-            Go to your complete medical record
-            <svg className="ml-1 h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
-              <path fillRule="evenodd" d="M10.293 5.293a1 1 0 011.414 0l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414-1.414L12.586 11H5a1 1 0 110-2h7.586l-2.293-2.293a1 1 0 010-1.414z" clipRule="evenodd" />
-            </svg>
-          </Link>
-        </div>
-      </div>
+      </Sheet>
     </DashboardLayout>
   );
-} 
+}

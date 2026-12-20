@@ -1,180 +1,176 @@
 'use client';
 
-import React from 'react';
+import { useState } from 'react';
 import DashboardLayout from '@/components/dashboard/DashboardLayout';
-import HealthEducation from '@/components/ai/HealthEducation';
+import { BookArt } from '@/components/app/Art';
+import Buddy from '@/components/fun/Buddy';
+import { PageHead, Card, CardTitle, Tag, Sheet, tones, type Tone } from '@/components/app/Kit';
 
-export default function HealthEducationPage() {
+type Lesson = { title: string; mins: number; done?: boolean; now?: boolean; open?: boolean };
+type Unit = { id: string; title: string; why: string; tone: Tone; lessons: Lesson[] };
+
+// Lessons are picked from the sample record: asthma, thyroid and low vitamin D.
+const units: Unit[] = [
+  {
+    id: 'asthma', title: 'Living well with asthma', why: 'Because asthma is on your record', tone: 'sky',
+    lessons: [
+      { title: 'What happens in your airways', mins: 3, done: true },
+      { title: 'Your two inhalers, and when to use each', mins: 4, done: true },
+      { title: 'Using an inhaler the right way', mins: 3, now: true },
+      { title: 'Reading your peak flow', mins: 4 },
+      { title: 'Your plan for a bad day', mins: 5 },
+    ],
+  },
+  {
+    id: 'thyroid', title: 'Your thyroid and levothyroxine', why: 'Because you take levothyroxine', tone: 'leaf',
+    lessons: [
+      { title: 'What your thyroid does', mins: 3, done: true },
+      { title: 'Why it’s taken before breakfast', mins: 2, open: true },
+      { title: 'What your TSH number means', mins: 3 },
+    ],
+  },
+  {
+    id: 'vitd', title: 'Vitamin D', why: 'Because your last result was low', tone: 'sun',
+    lessons: [
+      { title: 'Why vitamin D matters', mins: 3, open: true },
+      { title: 'Sun, food and supplements', mins: 4 },
+    ],
+  },
+];
+
+function Node({ l, tone, i, onOpen }: { l: Lesson; tone: Tone; i: number; onOpen: () => void }) {
+  const t = tones[tone];
+  const locked = !l.done && !l.now && !l.open;
+  const offset = [0, 46, 70, 46, 0][i % 5];
   return (
-    <DashboardLayout title="Personalized Health Education">
-      <div className="space-y-4 max-w-6xl mx-auto">
-        {/* Feature description */}
-        <div className="bg-gradient-to-br from-purple-50 to-indigo-50 p-5 rounded-xl shadow-sm border border-purple-100">
-          <div className="flex items-center gap-4">
-            <div className="bg-purple-100 rounded-full p-3">
-              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-6 h-6 text-purple-600">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M4.26 10.147a60.438 60.438 0 0 0-.491 6.347A48.62 48.62 0 0 1 12 20.904a48.62 48.62 0 0 1 8.232-4.41 60.46 60.46 0 0 0-.491-6.347m-15.482 0a50.636 50.636 0 0 0-2.658-.813A59.906 59.906 0 0 1 12 3.493a59.903 59.903 0 0 1 10.399 5.84c-.896.248-1.783.52-2.658.814m-15.482 0A50.717 50.717 0 0 1 12 13.489a50.702 50.702 0 0 1 7.74-3.342M6.75 15a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5Zm0 0v-3.675A55.378 55.378 0 0 1 12 8.443m-7.007 11.55A5.981 5.981 0 0 0 6.75 15.75v-1.5" />
-              </svg>
-            </div>
-            <div>
-              <h2 className="text-xl font-bold text-gray-900">Personalized Health Education</h2>
-              <p className="text-gray-600">Learn through personalized content tailored to your health needs</p>
-            </div>
+    <li className="relative flex items-center gap-4" style={{ marginLeft: offset }}>
+      <button
+        onClick={onOpen}
+        disabled={locked}
+        aria-label={`${l.title}${l.done ? ', done' : l.now ? ', up next' : l.open ? ', ready to start' : ', locked'}`}
+        className="relative grid h-[62px] w-[62px] shrink-0 place-items-center rounded-full transition-transform active:translate-y-[3px] disabled:cursor-not-allowed"
+        style={{ background: locked ? '#E3E9EE' : l.done ? t.bg : '#fff', boxShadow: `0 5px 0 ${locked ? '#C9D3DB' : t.edge}`, border: l.now || l.open ? `4px solid ${t.bg}` : undefined }}
+      >
+        {l.done ? (
+          <svg viewBox="0 0 24 24" className="h-7 w-7" aria-hidden><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#fff" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
+        ) : l.now || l.open ? (
+          <svg viewBox="0 0 24 24" className="h-7 w-7" aria-hidden><path d="M8 5.5v13l10.5-6.5z" fill={t.bg} /></svg>
+        ) : (
+          <svg viewBox="0 0 24 24" className="h-6 w-6" aria-hidden><rect x="5.5" y="10.5" width="13" height="9.5" rx="2.5" fill="#A8B3BC" /><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" fill="none" stroke="#A8B3BC" strokeWidth="2.6" /></svg>
+        )}
+        {l.now && <span className="absolute -top-9 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-[10px] px-2.5 py-1 text-[12px] font-black text-white" style={{ background: t.bg }}>Up next</span>}
+      </button>
+      <div className="min-w-0">
+        <p className={`text-[15px] font-black leading-tight ${locked ? 'text-[var(--muted)]' : ''}`}>{l.title}</p>
+        <p className="text-[13px] font-bold text-[var(--muted)]">{l.mins} min</p>
+      </div>
+    </li>
+  );
+}
+
+export default function LearnPage() {
+  const [open, setOpen] = useState<{ u: Unit; l: Lesson } | null>(null);
+  const [topic, setTopic] = useState('');
+  const [asked, setAsked] = useState<{ kind: 'busy' | 'ok' | 'err'; text: string } | null>(null);
+  const all = units.flatMap((u) => u.lessons);
+  const done = all.filter((l) => l.done).length;
+
+  const ask = async () => {
+    if (!topic.trim()) return;
+    setAsked({ kind: 'busy', text: 'Making your lesson…' });
+    try {
+      const r = await fetch('/api/ai/health-education', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ contentType: 'article', topic, additionalInfo: '' }) });
+      if (!r.ok) throw new Error();
+      setAsked({ kind: 'ok', text: `Your lesson on “${topic}” is ready at the top of this page.` });
+      setTopic('');
+    } catch {
+      setAsked({ kind: 'err', text: 'The lesson could not be made right now. Your topic is kept, so try again in a moment.' });
+    }
+  };
+
+  return (
+    <DashboardLayout title="Learn">
+      <div className="mx-auto max-w-[1120px] space-y-6 px-4 py-6 sm:px-8 lg:py-8">
+        <PageHead tone="grape" title="Learn about your health" sub="Short lessons picked from your own record. A few minutes a day, at your pace." art={<BookArt />} />
+
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+          <div className="space-y-6">
+            {units.map((u) => {
+              const t = tones[u.tone];
+              const n = u.lessons.filter((l) => l.done).length;
+              return (
+                <section key={u.id} className="chunk overflow-hidden">
+                  <header className="flex items-center gap-4 px-5 py-4 text-white" style={{ background: t.bg }}>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[13px] font-extrabold text-white/85">{u.why}</p>
+                      <h2 className="text-[21px] font-black leading-tight tracking-[-0.02em]">{u.title}</h2>
+                    </div>
+                    <span className="shrink-0 rounded-full bg-white/20 px-3 py-1 text-[13px] font-black tnum">{n} of {u.lessons.length}</span>
+                  </header>
+                  <div className="h-2" style={{ background: t.soft }}>
+                    <div className="h-full" style={{ width: `${(n / u.lessons.length) * 100}%`, background: t.edge }} />
+                  </div>
+                  <ol className="space-y-7 px-5 pb-6 pt-10">
+                    {u.lessons.map((l, i) => (
+                      <Node key={l.title} l={l} tone={u.tone} i={i} onOpen={() => setOpen({ u, l })} />
+                    ))}
+                  </ol>
+                </section>
+              );
+            })}
           </div>
-        </div>
-        
-        {/* Health Education Component */}
-        <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
-          <div className="p-4 bg-gray-50 border-b border-gray-200">
-            <h3 className="font-medium text-gray-700">Generate Personalized Health Education Content</h3>
-            <p className="text-sm text-gray-600">Create content tailored to your health needs and interests</p>
-          </div>
-          <HealthEducation />
-        </div>
-        
-        {/* Content cards moved to the end */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
-          {/* Article & Video Content Card */}
-          <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-4">
-            <div className="flex items-center gap-3 mb-3">
-              <div className="bg-indigo-100 p-2 rounded-lg">
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-6 h-6 text-indigo-600">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M12 7.5h1.5m-1.5 3h1.5m-7.5 3h7.5m-7.5 3h7.5m3-9h3.375c.621 0 1.125.504 1.125 1.125V18a2.25 2.25 0 0 1-2.25 2.25M16.5 7.5V18a2.25 2.25 0 0 0 2.25 2.25M16.5 7.5V4.875c0-.621-.504-1.125-1.125-1.125H4.125C3.504 3.75 3 4.254 3 4.875V18a2.25 2.25 0 0 0 2.25 2.25h13.5M6 7.5h3v3H6v-3Z" />
-                </svg>
+
+          <div className="space-y-6">
+            <Card>
+              <div className="flex items-center gap-4">
+                <Buddy pose="cheer" className="w-[86px] shrink-0" />
+                <div>
+                  <p className="text-[30px] font-black leading-none tnum">{done}<span className="text-[18px] text-[var(--muted)]"> of {all.length}</span></p>
+                  <p className="mt-1 text-[14px] font-bold text-[var(--muted)]">lessons done</p>
+                </div>
               </div>
-              <h3 className="text-lg font-semibold text-gray-800">AI-Generated Health Content</h3>
-            </div>
-            <p className="text-gray-600 mb-3">
-              Access personalized articles and video scripts generated specifically for your health profile and conditions.
-            </p>
-            <ul className="text-sm text-gray-600 space-y-2 mb-3">
-              <li className="flex items-center">
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-5 h-5 text-green-500 mr-2">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
-                </svg>
-                Evidence-based medical information
-              </li>
-              <li className="flex items-center">
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-5 h-5 text-green-500 mr-2">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
-                </svg>
-                Tailored to your medical conditions
-              </li>
-              <li className="flex items-center">
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-5 h-5 text-green-500 mr-2">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
-                </svg>
-                Updated with latest medical research
-              </li>
-            </ul>
-          </div>
-          
-          {/* VR Simulations Card */}
-          <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-4">
-            <div className="flex items-center gap-3 mb-3">
-              <div className="bg-purple-100 p-2 rounded-lg">
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-6 h-6 text-purple-600">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M21 7.5l-2.25-1.313M21 7.5v2.25m0-2.25l-2.25 1.313M3 7.5l2.25-1.313M3 7.5l2.25 1.313M3 7.5v2.25m9 3l2.25-1.313M12 12.75l-2.25-1.313M12 12.75V15m0 6.75 2.25-1.313M12 21.75V19.5m0 2.25-2.25-1.313m0-16.875L12 2.25l2.25 1.313M21 14.25v2.25l-2.25 1.313m-13.5 0L3 16.5v-2.25" />
-                </svg>
+              <div className="mt-4 flex gap-1.5" aria-hidden>
+                {all.map((l, i) => <span key={i} className="h-2.5 flex-1 rounded-full" style={{ background: l.done ? 'var(--leaf)' : '#E3E9EE' }} />)}
               </div>
-              <h3 className="text-lg font-semibold text-gray-800">Medical Procedure Simulations</h3>
-            </div>
-            <p className="text-gray-600 mb-3">
-              Experience virtual walkthroughs of medical procedures before they happen, reducing anxiety and improving preparation.
-            </p>
-            <ul className="text-sm text-gray-600 space-y-2 mb-3">
-              <li className="flex items-center">
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-5 h-5 text-green-500 mr-2">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
-                </svg>
-                Step-by-step procedure guides
-              </li>
-              <li className="flex items-center">
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-5 h-5 text-green-500 mr-2">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
-                </svg>
-                Detailed recovery information
-              </li>
-              <li className="flex items-center">
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-5 h-5 text-green-500 mr-2">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
-                </svg>
-                Reduces anxiety and increases preparedness
-              </li>
-            </ul>
-          </div>
-          
-          {/* Gamified Learning Card */}
-          <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-4">
-            <div className="flex items-center gap-3 mb-3">
-              <div className="bg-blue-100 p-2 rounded-lg">
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-6 h-6 text-blue-600">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M14.25 6.087c0-.355.186-.676.401-.959.221-.29.349-.634.349-1.003 0-1.036-1.007-1.875-2.25-1.875s-2.25.84-2.25 1.875c0 .369.128.713.349 1.003.215.283.401.604.401.959v0a.64.64 0 0 1-.657.643 48.39 48.39 0 0 1-4.163-.3c.186 1.613.293 3.25.315 4.907a.656.656 0 0 1-.658.663v0c-.355 0-.676-.186-.959-.401a1.647 1.647 0 0 0-1.003-.349c-1.036 0-1.875 1.007-1.875 2.25s.84 2.25 1.875 2.25c.369 0 .713-.128 1.003-.349.283-.215.604-.401.959-.401v0c.31 0 .555.26.532.57a48.039 48.039 0 0 1-.642 5.056c1.518.19 3.058.309 4.616.354a.64.64 0 0 0 .657-.643v0c0-.355-.186-.676-.401-.959a1.647 1.647 0 0 1-.349-1.003c0-1.035 1.008-1.875 2.25-1.875 1.243 0 2.25.84 2.25 1.875 0 .369-.128.713-.349 1.003-.215.283-.4.604-.4.959v0c0 .333.277.599.61.58a48.1 48.1 0 0 0 4.384-.308 1.53 1.53 0 0 0-.206-2.722" />
-                </svg>
+            </Card>
+
+            <Card>
+              <CardTitle>Ask for a lesson</CardTitle>
+              <p className="text-[14px] font-bold text-[var(--ink-2)]">Name something you want to understand, and a short lesson is made for you.</p>
+              <form onSubmit={(e) => { e.preventDefault(); ask(); }} className="mt-4 space-y-3">
+                <label htmlFor="topic" className="sr-only">Topic</label>
+                <input id="topic" value={topic} onChange={(e) => setTopic(e.target.value)} placeholder="For example, sleeping with asthma" className="w-full rounded-[14px] border-2 border-[var(--hair)] px-3.5 py-3 text-[15px] font-bold outline-none placeholder:text-[#A8B3BC] focus:border-[var(--grape)]" />
+                <button type="submit" disabled={!topic.trim() || asked?.kind === 'busy'} className="btn3d w-full px-5 py-3 text-[15px] text-white disabled:opacity-50" style={{ background: 'var(--grape)', ['--edge' as string]: 'var(--grape-dark)' }}>
+                  {asked?.kind === 'busy' ? 'Making your lesson…' : 'Make my lesson'}
+                </button>
+              </form>
+              {asked && asked.kind !== 'busy' && <p role="status" className="mt-3 text-[13.5px] font-extrabold" style={{ color: asked.kind === 'ok' ? 'var(--leaf-dark)' : 'var(--berry-dark)' }}>{asked.text}</p>}
+              <div className="mt-4 flex flex-wrap gap-1.5">
+                {['Exercise and asthma', 'Ramadan and my medicines', 'Dust mites at home'].map((s) => (
+                  <button key={s} onClick={() => setTopic(s)} className="rounded-full border-2 border-[var(--hair)] px-3 py-1.5 text-[13px] font-extrabold text-[var(--ink-2)] hover:border-[var(--grape)]">{s}</button>
+                ))}
               </div>
-              <h3 className="text-lg font-semibold text-gray-800">Gamified Health Learning</h3>
-            </div>
-            <p className="text-gray-600 mb-3">
-              Learn essential health information through engaging games and interactive modules, making education fun and effective.
-            </p>
-            <ul className="text-sm text-gray-600 space-y-2 mb-3">
-              <li className="flex items-center">
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-5 h-5 text-green-500 mr-2">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
-                </svg>
-                Engaging interactive activities
-              </li>
-              <li className="flex items-center">
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-5 h-5 text-green-500 mr-2">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
-                </svg>
-                Progress tracking and rewards
-              </li>
-              <li className="flex items-center">
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-5 h-5 text-green-500 mr-2">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
-                </svg>
-                Improves knowledge retention
-              </li>
-            </ul>
-          </div>
-          
-          {/* Wellness Plans Card */}
-          <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-4">
-            <div className="flex items-center gap-3 mb-3">
-              <div className="bg-green-100 p-2 rounded-lg">
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-6 h-6 text-green-600">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M9 12h3.75M9 15h3.75M9 18h3.75m3 .75H18a2.25 2.25 0 0 0 2.25-2.25V6.108c0-1.135-.845-2.098-1.976-2.192a48.424 48.424 0 0 0-1.123-.08m-5.801 0c-.065.21-.1.433-.1.664 0 .414.336.75.75.75h4.5a.75.75 0 0 0 .75-.75 2.25 2.25 0 0 0-.1-.664m-5.8 0A2.251 2.251 0 0 1 13.5 2.25H15c1.012 0 1.867.668 2.15 1.586m-5.8 0c-.376.023-.75.05-1.124.08C9.095 4.01 8.25 4.973 8.25 6.108V8.25m0 0H4.875c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125h9.75c.621 0 1.125-.504 1.125-1.125V9.375c0-.621-.504-1.125-1.125-1.125H8.25ZM6.75 12h.008v.008H6.75V12Zm0 3h.008v.008H6.75V15Zm0 3h.008v.008H6.75V18Z" />
-                </svg>
-              </div>
-              <h3 className="text-lg font-semibold text-gray-800">Customized Wellness Plans</h3>
-            </div>
-            <p className="text-gray-600 mb-3">
-              Receive personalized wellness plans adapted to your health goals, conditions, and lifestyle preferences.
-            </p>
-            <ul className="text-sm text-gray-600 space-y-2 mb-3">
-              <li className="flex items-center">
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-5 h-5 text-green-500 mr-2">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
-                </svg>
-                Achievable short and long-term goals
-              </li>
-              <li className="flex items-center">
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-5 h-5 text-green-500 mr-2">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
-                </svg>
-                Personalized to your health conditions
-              </li>
-              <li className="flex items-center">
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-5 h-5 text-green-500 mr-2">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
-                </svg>
-                Adaptable to your lifestyle and preferences
-              </li>
-            </ul>
+            </Card>
+
+            <Card pad="p-4">
+              <p className="text-[13px] font-bold text-[var(--muted)]">Lessons explain. Your doctor decides. If a lesson and your doctor disagree, follow your doctor.</p>
+            </Card>
           </div>
         </div>
       </div>
+
+      <Sheet open={!!open} onClose={() => setOpen(null)} title={open?.l.title || ''}>
+        {open && (
+          <div>
+            <div className="flex flex-wrap gap-2">
+              <Tag tone={open.u.tone}>{open.u.title}</Tag>
+              <Tag tone="gray">{open.l.mins} min</Tag>
+            </div>
+            <p className="mt-4 text-[15px] font-bold text-[var(--ink-2)]">{open.l.done ? 'You finished this lesson. Open it again any time to read it over.' : 'This lesson is next on your path. It takes a few minutes and ends with three quick questions.'}</p>
+            <button onClick={() => setOpen(null)} className="btn3d btn-leaf mt-5 w-full px-5 py-3.5 text-[16px] text-white">{open.l.done ? 'Read it again' : 'Start the lesson'}</button>
+          </div>
+        )}
+      </Sheet>
     </DashboardLayout>
   );
-} 
+}

@@ -330,7 +330,7 @@ export default function DashboardHome() {
 
         <Trail nodes={today} buddy={{ at: 3, pose: 'cheer' }} />
 
-        <Banner tone="grape" kicker="Monday 22 December" title="Asthma follow‑up with Dr. Tazi" action="Directions" href="/dashboard/appointments" done={1} total={3} />
+        <Banner tone="grape" kicker="Monday 21 December" title="Asthma follow‑up with Dr. Tazi" action="Directions" href="/dashboard/appointments" done={1} total={3} />
         <Trail nodes={visit} side="left" buddy={{ at: 2, pose: 'hold' }} />
 
         <div className="mt-2 space-y-5 xl:hidden">
