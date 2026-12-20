@@ -42,7 +42,7 @@
   --card: #FFFFFF;
   --ink: #1D2B36;
   --ink-2: #44525E;
-  --muted: #7A8792;
+  --muted: #66737E;
   --hair: #E3E9EE;
   --leaf: #3DB64B;
   --leaf-dark: #2A9236;
@@ -60,6 +60,7 @@
   --grape-dark: #6C4ED6;
   --grape-soft: #F0EBFF;
   --wasl: #3DB64B;
+  --surface: #F4F7F5;
 }
 
 body {
@@ -73,13 +74,14 @@ body {
 .tnum { font-variant-numeric: tabular-nums; }
 
 /* Chunky surfaces: a hairline and a thicker bottom edge, so cards and buttons look pressable. */
-.chunk { background: var(--card); border: 2px solid var(--hair); border-bottom-width: 5px; border-radius: 22px; }
+.chunk { background: var(--card); border: 1.5px solid var(--hair); border-bottom-width: 3.5px; border-radius: 22px; }
+.card { background: #fff; border: 1.5px solid var(--hair); border-radius: 24px; }
 .btn3d {
   display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
   border-radius: 16px; font-weight: 800; transition: transform .08s ease, box-shadow .08s ease;
-  box-shadow: 0 5px 0 var(--edge, rgba(0,0,0,.18));
+  box-shadow: 0 4px 0 var(--edge, rgba(0,0,0,.18));
 }
-.btn3d:active { transform: translateY(5px); box-shadow: 0 0 0 var(--edge, rgba(0,0,0,.18)); }
+.btn3d:active { transform: translateY(4px); box-shadow: 0 0 0 var(--edge, rgba(0,0,0,.18)); }
 .btn-leaf { background: var(--leaf); color: #fff; --edge: var(--leaf-dark); }
 .btn-sky { background: var(--sky); color: #fff; --edge: var(--sky-dark); }
 .btn-white { background: #fff; color: var(--ink); --edge: var(--hair); border: 2px solid var(--hair); }

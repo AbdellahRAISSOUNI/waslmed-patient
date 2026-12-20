@@ -21,15 +21,15 @@ const today: Node[] = [
   { key: 'salb', state: 'done', tone: 'sky', icon: 'lung', title: 'Salbutamol', sub: '06:10, one rescue puff' },
   { key: 'levo', state: 'done', tone: 'leaf', icon: 'check', title: 'Levothyroxine', sub: 'Taken at 07:04' },
   { key: 'vitd', state: 'done', tone: 'leaf', icon: 'check', title: 'Vitamin D3', sub: 'Taken at 08:41' },
-  { key: 'scan', state: 'done', tone: 'grape', icon: 'doctor', title: 'Dr. Benali scanned your pass', sub: '10:42 at Clinique Agdal' },
+  { key: 'scan', state: 'done', tone: 'sky', icon: 'doctor', title: 'Pass scanned', sub: 'Dr. Benali, Clinique Agdal, 10:42' },
   { key: 'bude', state: 'now', tone: 'sky', icon: 'pill', title: 'Budesonide inhaler', sub: '2 puffs at 21:00, rinse after' },
   { key: 'flow', state: 'later', tone: 'leaf', icon: 'lock', title: 'Peak flow', sub: 'Tomorrow, after waking up' },
 ];
 
 const visit: Node[] = [
-  { key: 'share', state: 'done', tone: 'grape', icon: 'check', title: 'Asthma notes shared', sub: 'Dr. Tazi can see them until 31 Dec' },
+  { key: 'share', state: 'done', tone: 'sky', icon: 'check', title: 'Asthma notes shared', sub: 'Dr. Tazi can see them until 31 Dec' },
   { key: 'log', state: 'now', tone: 'sun', icon: 'lung', title: 'Bring your peak flow log', sub: '14 mornings recorded', bubble: 'Before Monday' },
-  { key: 'visit', state: 'later', tone: 'grape', icon: 'visit', title: 'Asthma follow-up', sub: `${nextVisit.day} ${nextVisit.date} ${nextVisit.month}, ${nextVisit.time}` },
+  { key: 'visit', state: 'later', tone: 'sky', icon: 'visit', title: 'Asthma follow-up', sub: `${nextVisit.day} ${nextVisit.date} ${nextVisit.month}, ${nextVisit.time}` },
 ];
 
 const toneVar = {
@@ -40,14 +40,14 @@ const toneVar = {
 } as const;
 
 // Horizontal offsets that make the path wind, like a trail.
-const wind = [0, -56, -84, -56, 0, 56, 84, 56];
+const wind = [0, -40, -60, -40, 0, 40, 60, 40];
 
 function NodeIcon({ icon, state }: { icon: Node['icon']; state: Node['state'] }) {
-  const c = 'h-9 w-9';
-  if (state === 'later' && icon === 'lock') return <IcLock className="h-8 w-8 text-[#AFBBC4]" />;
+  const c = 'h-7 w-7';
+  if (state === 'later' && icon === 'lock') return <IcLock className="h-6 w-6 text-[#AFBBC4]" />;
   switch (icon) {
     case 'check': return <span className="text-white"><IcCheck className={c} /></span>;
-    case 'pill': return <IcPill className="h-10 w-10" />;
+    case 'pill': return <IcPill className="h-8 w-8" />;
     case 'lung': return <IcLung className={c} />;
     case 'doctor': return <IcDoctor className={c} />;
     case 'visit': return <IcVisits className={c} />;
@@ -58,10 +58,10 @@ function NodeIcon({ icon, state }: { icon: Node['icon']; state: Node['state'] })
 // Dashed road that links the nodes, drawn through their centres.
 function Road({ nodes, xs, scale, className }: { nodes: Node[]; xs: number[]; scale: number; className: string }) {
   const W = 460;
-  let y = 36 + 37;
+  let y = 32 + 30;
   const pts: [number, number, Node['state']][] = [];
   nodes.forEach((n, i) => {
-    if (i > 0) y += 110 + (n.state === 'now' ? 40 : 0);
+    if (i > 0) y += 92 + (n.state === 'now' ? 40 : 0);
     pts.push([W / 2 + xs[i] * scale, y, n.state]);
   });
   const segs = pts.slice(1).map((p, i) => {
@@ -72,7 +72,7 @@ function Road({ nodes, xs, scale, className }: { nodes: Node[]; xs: number[]; sc
   return (
     <svg className={`pointer-events-none absolute left-1/2 top-0 -translate-x-1/2 ${className}`} width={W} height={y + 60} viewBox={`0 0 ${W} ${y + 60}`} aria-hidden>
       {segs.map((sg, i) => (
-        <path key={i} d={sg.d} fill="none" strokeWidth="10" strokeLinecap="round" strokeDasharray="1 20" stroke={sg.done ? '#B9E5BE' : '#DCE3E8'} />
+        <path key={i} d={sg.d} fill="none" strokeWidth="5" strokeLinecap="round" stroke={sg.done ? '#CBEBCF' : '#E3E9ED'} />
       ))}
     </svg>
   );
@@ -81,7 +81,7 @@ function Road({ nodes, xs, scale, className }: { nodes: Node[]; xs: number[]; sc
 function Trail({ nodes, side = 'right', buddy }: { nodes: Node[]; side?: 'left' | 'right'; buddy?: { at: number; pose: 'idle' | 'wave' | 'hold' | 'cheer' } }) {
   const xs = nodes.map((_, i) => wind[i % wind.length] * (side === 'left' ? -1 : 1));
   return (
-    <ol className="relative mx-auto flex w-full max-w-[460px] flex-col items-center gap-9 py-9">
+    <ol className="relative mx-auto flex w-full max-w-[460px] flex-col items-center gap-8 py-8">
       <Road nodes={nodes} xs={xs} scale={0.4} className="sm:hidden" />
       <Road nodes={nodes} xs={xs} scale={1} className="hidden sm:block" />
       {nodes.map((n, i) => {
@@ -94,29 +94,29 @@ function Trail({ nodes, side = 'right', buddy }: { nodes: Node[]; side?: 'left' 
             <div className="relative">
               {n.state === 'now' && (
                 <>
-                  <span className="absolute -inset-[9px] rounded-full border-[6px] border-[#E5EAEE]" />
+                  <span className="absolute -inset-[7px] rounded-full border-[5px] border-[#E5EAEE]" />
                   <span
-                    className="absolute -inset-[9px] rounded-full border-[6px]"
+                    className="absolute -inset-[7px] rounded-full border-[5px]"
                     style={{ borderColor: fill, clipPath: 'polygon(50% 50%, 50% 0, 100% 0, 100% 100%, 0 100%, 0 60%)' }}
                   />
-                  <span className="bob absolute -top-[54px] left-1/2 -translate-x-1/2 whitespace-nowrap rounded-[12px] border-2 border-[var(--hair)] bg-white px-3 py-1.5 text-[14px] font-black" style={{ color: edge }}>
+                  <span className="absolute -top-[46px] left-1/2 -translate-x-1/2 whitespace-nowrap rounded-[10px] border-[1.5px] border-[var(--hair)] bg-white px-2.5 py-1 text-[13px] font-black" style={{ color: edge }}>
                     {n.bubble ?? 'Next up'}
-                    <span className="absolute -bottom-[7px] left-1/2 h-3 w-3 -translate-x-1/2 rotate-45 border-b-2 border-r-2 border-[var(--hair)] bg-white" />
+                    <span className="absolute -bottom-[7px] left-1/2 h-2.5 w-2.5 -translate-x-1/2 rotate-45 border-b-[1.5px] border-r-[1.5px] border-[var(--hair)] bg-white" />
                   </span>
                 </>
               )}
               <span
-                className="relative grid h-[74px] w-[74px] place-items-center rounded-full"
-                style={{ background: iconOnColor && n.state !== 'later' ? '#fff' : fill, boxShadow: `0 7px 0 ${edge}`, border: iconOnColor && n.state !== 'later' ? `4px solid ${fill}` : undefined }}
+                className="relative grid h-[60px] w-[60px] place-items-center rounded-full"
+                style={{ background: iconOnColor && n.state !== 'later' ? '#fff' : fill, boxShadow: `0 4px 0 ${edge}`, border: iconOnColor && n.state !== 'later' ? `3px solid ${fill}` : undefined }}
               >
                 <NodeIcon icon={n.icon} state={n.state} />
               </span>
             </div>
             <div
-              className={`absolute top-1/2 w-[132px] -translate-y-1/2 sm:w-[190px] ${labelRight ? 'left-[calc(50%+52px)] text-left' : 'right-[calc(50%+52px)] text-right'}`}
+              className={`absolute top-1/2 w-[132px] -translate-y-1/2 sm:w-[240px] ${labelRight ? 'left-[calc(50%+46px)] text-left' : 'right-[calc(50%+46px)] text-right'}`}
             >
               <p className={`text-[15px] font-black leading-tight ${n.state === 'later' ? 'text-[var(--muted)]' : ''}`}>{n.title}</p>
-              <p className="mt-0.5 text-[13px] font-bold leading-snug text-[var(--muted)]">{n.sub}</p>
+              <p className="mt-0.5 text-[13px] font-semibold leading-snug text-[var(--muted)]">{n.sub}</p>
             </div>
             {buddy?.at === i && (
               <Buddy
@@ -132,13 +132,10 @@ function Trail({ nodes, side = 'right', buddy }: { nodes: Node[]; side?: 'left' 
   );
 }
 
-function Banner({ tone, kicker, title, action, href, done, total }: { tone: 'leaf' | 'grape'; kicker: string; title: string; action: string; href: string; done: number; total: number }) {
+function Banner({ tone, kicker, title, action, href, done, total }: { tone: 'leaf' | 'sky'; kicker: string; title: string; action: string; href: string; done: number; total: number }) {
   const [bg, edge] = toneVar[tone];
   return (
     <div className="relative flex items-center justify-between gap-4 overflow-hidden rounded-[22px] px-5 py-5 text-white sm:px-6" style={{ background: bg, boxShadow: `0 6px 0 ${edge}` }}>
-      <svg className="pointer-events-none absolute -right-6 -top-10 h-[150px] w-[150px] opacity-[.14]" viewBox="0 0 100 100" aria-hidden>
-        <path d="M50 88C20 66 8 50 8 33a20 20 0 0 1 42-11 20 20 0 0 1 42 11c0 17-12 33-42 55z" fill="#fff" />
-      </svg>
       <div className="relative min-w-0">
         <p className="text-[14px] font-extrabold text-white/85">{kicker}</p>
         <p className="text-[21px] font-black leading-tight tracking-[-0.02em] sm:text-[24px]">{title}</p>
@@ -184,7 +181,7 @@ function StreakCard() {
         <IcFlame className="h-14 w-14" />
         <div>
           <p className="text-[22px] font-black leading-tight tracking-[-0.02em]">23 days in a row</p>
-          <p className="text-[14px] font-bold text-[var(--muted)]">Every dose taken since 26 November.</p>
+          <p className="text-[14px] font-semibold text-[var(--muted)]">Every dose taken since 26 November.</p>
         </div>
       </div>
       <div className="mt-4 grid grid-cols-7 gap-1.5 rounded-[16px] bg-[var(--soft)] p-3">
@@ -204,9 +201,9 @@ function StreakCard() {
 
 function QuestsCard() {
   const quests = [
-    { t: 'Take every dose for 7 days', v: 4, of: 7, c: '#FF9F1C', Icon: IcPill },
+    { t: 'Take every dose for 7 days', v: 4, of: 7, c: 'var(--leaf)', Icon: IcPill },
     { t: 'Log peak flow 5 mornings', v: 4, of: 5, c: 'var(--sky)', Icon: IcLung },
-    { t: 'Share asthma notes before Monday', v: 1, of: 1, c: 'var(--grape)', Icon: IcDoctor },
+    { t: 'Share asthma notes before Monday', v: 1, of: 1, c: 'var(--leaf)', Icon: IcDoctor },
   ];
   return (
     <section className="chunk p-5">
@@ -217,17 +214,16 @@ function QuestsCard() {
       <ul className="mt-3 space-y-4">
         {quests.map(({ t, v, of, c, Icon }) => (
           <li key={t} className="flex items-center gap-3">
-            <Icon className="h-10 w-10 shrink-0" />
+            <Icon className="h-8 w-8 shrink-0" />
             <div className="min-w-0 flex-1">
-              <p className="text-[14.5px] font-extrabold leading-tight">{t}</p>
-              <div className="relative mt-1.5 h-4 overflow-hidden rounded-full bg-[#E5EAEE]">
-                <span className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${(v / of) * 100}%`, background: c }}>
-                  <span className="absolute inset-x-2 top-[3px] h-[4px] rounded-full bg-white/35" />
-                </span>
-                <span className="tnum absolute inset-0 grid place-items-center text-[11px] font-black text-[var(--ink)]/70">{v} / {of}</span>
+              <div className="flex items-baseline justify-between gap-3">
+                <p className="text-[14px] font-extrabold leading-tight">{t}</p>
+                <span className="tnum shrink-0 text-[12.5px] font-bold text-[var(--muted)]">{v} of {of}</span>
+              </div>
+              <div className="mt-2 h-2 overflow-hidden rounded-full bg-[#E9EEF1]">
+                <span className="block h-full rounded-full" style={{ width: `${(v / of) * 100}%`, background: c }} />
               </div>
             </div>
-            {v === of && <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[var(--leaf)] text-white"><IcCheck className="h-4 w-4" /></span>}
           </li>
         ))}
       </ul>
@@ -242,7 +238,7 @@ function PeakFlowCard() {
       <div className="flex items-end justify-between">
         <div>
           <h2 className="text-[17px] font-black">Peak flow</h2>
-          <p className="text-[13px] font-bold text-[var(--muted)]">Last 14 mornings, best {personalBest}</p>
+          <p className="text-[13px] font-semibold text-[var(--muted)]">Last 14 mornings, best {personalBest}</p>
         </div>
         <p className="tnum text-[26px] font-black leading-none text-[var(--sky-dark)]">442</p>
       </div>
@@ -259,7 +255,7 @@ function PeakFlowCard() {
           />
         ))}
       </div>
-      <p className="mt-3 text-[13px] font-bold text-[var(--muted)]">
+      <p className="mt-3 text-[13px] font-semibold text-[var(--muted)]">
         Two cold mornings dipped below 86% of your best. Dr. Tazi will see this on Monday.
       </p>
     </section>
@@ -283,7 +279,7 @@ function AccessCard() {
             </span>
             <div className="min-w-0 flex-1">
               <p className="truncate text-[15px] font-extrabold">{a.who}</p>
-              <p className="truncate text-[13px] font-bold text-[var(--muted)]">{a.scope}, {a.until.toLowerCase()}</p>
+              <p className="truncate text-[13px] font-semibold text-[var(--muted)]">{a.scope}, {a.until.toLowerCase()}</p>
             </div>
           </li>
         ))}
@@ -299,7 +295,7 @@ export default function DashboardHome() {
     const d = new Date();
     const h = d.getHours();
     setGreet(h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening');
-    setDate(d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }));
+    setDate('Friday 18 December');
   }, []);
 
   return (
@@ -323,10 +319,10 @@ export default function DashboardHome() {
           </div>
         </div>
 
-        <Trail nodes={today} buddy={{ at: 3, pose: 'cheer' }} />
+        <Trail nodes={today} />
 
-        <Banner tone="grape" kicker="Monday 22 December" title="Asthma follow-up with Dr. Tazi" action="Directions" href="/dashboard/appointments" done={1} total={3} />
-        <Trail nodes={visit} side="left" buddy={{ at: 2, pose: 'hold' }} />
+        <Banner tone="sky" kicker="Monday 22 December" title="Asthma follow-up with Dr. Tazi" action="Directions" href="/dashboard/appointments" done={1} total={3} />
+        <Trail nodes={visit} side="left" />
 
         <div className="mt-2 space-y-5 xl:hidden">
           <Pass />

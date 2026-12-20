@@ -25,7 +25,7 @@ export const medicines = [
 ] as const;
 
 // Morning peak flow, litres per minute, last 14 days. Personal best 460.
-export const peakFlow = [418, 425, 431, 404, 389, 396, 412, 428, 436, 441, 433, 438, 446, 442];
+export const peakFlow = [418, 425, 431, 404, 389, 392, 412, 428, 436, 441, 433, 438, 446, 442];
 export const personalBest = 460;
 
 export const access = [

@@ -98,7 +98,7 @@ export default function DashboardLayout({ children, title = 'Today' }: Dashboard
           </nav>
 
           <div className="mt-4 flex items-center gap-3 rounded-[16px] border-2 border-[var(--hair)] p-2.5">
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[var(--grape)] text-[14px] font-black text-white">{patient.initials}</span>
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[var(--sky)] text-[14px] font-black text-white">{patient.initials}</span>
             <div className="min-w-0 flex-1">
               <p className="truncate text-[14px] font-extrabold">{patient.name}</p>
               <button onClick={() => signOut({ callbackUrl: '/' })} className="text-[12.5px] font-bold text-[var(--muted)] hover:text-[var(--ink)]">
@@ -120,7 +120,7 @@ export default function DashboardLayout({ children, title = 'Today' }: Dashboard
               <IcBell className="h-7 w-7" />
               <span className="absolute right-1.5 top-1.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-[var(--berry)]" />
             </button>
-            <span className="grid h-9 w-9 place-items-center rounded-full bg-[var(--grape)] text-[13px] font-black text-white">{patient.initials}</span>
+            <span className="grid h-9 w-9 place-items-center rounded-full bg-[var(--sky)] text-[13px] font-black text-white">{patient.initials}</span>
           </header>
 
           <main className="flex-1 overflow-x-hidden pb-28 lg:pb-0">{children}</main>
