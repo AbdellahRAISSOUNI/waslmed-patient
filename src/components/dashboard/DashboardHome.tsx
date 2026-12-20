@@ -14,6 +14,7 @@ type Node = {
   icon: 'check' | 'pill' | 'lung' | 'doctor' | 'lock' | 'visit';
   title: string;
   sub: string;
+  bubble?: string;
 };
 
 const today: Node[] = [
@@ -27,7 +28,7 @@ const today: Node[] = [
 
 const visit: Node[] = [
   { key: 'share', state: 'done', tone: 'grape', icon: 'check', title: 'Asthma notes shared', sub: 'Dr. Tazi can see them until 31 Dec' },
-  { key: 'log', state: 'now', tone: 'sun', icon: 'lung', title: 'Bring your peak flow log', sub: '14 mornings recorded' },
+  { key: 'log', state: 'now', tone: 'sun', icon: 'lung', title: 'Bring your peak flow log', sub: '14 mornings recorded', bubble: 'Before Monday' },
   { key: 'visit', state: 'later', tone: 'grape', icon: 'visit', title: 'Asthma follow-up', sub: `${nextVisit.day} ${nextVisit.date} ${nextVisit.month}, ${nextVisit.time}` },
 ];
 
@@ -54,9 +55,35 @@ function NodeIcon({ icon, state }: { icon: Node['icon']; state: Node['state'] })
   }
 }
 
-function Trail({ nodes, side = 'right' }: { nodes: Node[]; side?: 'left' | 'right' }) {
+// Dashed road that links the nodes, drawn through their centres.
+function Road({ nodes, xs, scale, className }: { nodes: Node[]; xs: number[]; scale: number; className: string }) {
+  const W = 460;
+  let y = 36 + 37;
+  const pts: [number, number, Node['state']][] = [];
+  nodes.forEach((n, i) => {
+    if (i > 0) y += 110 + (n.state === 'now' ? 40 : 0);
+    pts.push([W / 2 + xs[i] * scale, y, n.state]);
+  });
+  const segs = pts.slice(1).map((p, i) => {
+    const a = pts[i];
+    const my = (a[1] + p[1]) / 2;
+    return { d: `M${a[0]} ${a[1]} C${a[0]} ${my} ${p[0]} ${my} ${p[0]} ${p[1]}`, done: a[2] === 'done' && p[2] !== 'later' };
+  });
+  return (
+    <svg className={`pointer-events-none absolute left-1/2 top-0 -translate-x-1/2 ${className}`} width={W} height={y + 60} viewBox={`0 0 ${W} ${y + 60}`} aria-hidden>
+      {segs.map((sg, i) => (
+        <path key={i} d={sg.d} fill="none" strokeWidth="10" strokeLinecap="round" strokeDasharray="1 20" stroke={sg.done ? '#B9E5BE' : '#DCE3E8'} />
+      ))}
+    </svg>
+  );
+}
+
+function Trail({ nodes, side = 'right', buddy }: { nodes: Node[]; side?: 'left' | 'right'; buddy?: { at: number; pose: 'idle' | 'wave' | 'hold' | 'cheer' } }) {
+  const xs = nodes.map((_, i) => wind[i % wind.length] * (side === 'left' ? -1 : 1));
   return (
     <ol className="relative mx-auto flex w-full max-w-[460px] flex-col items-center gap-9 py-9">
+      <Road nodes={nodes} xs={xs} scale={0.4} className="sm:hidden" />
+      <Road nodes={nodes} xs={xs} scale={1} className="hidden sm:block" />
       {nodes.map((n, i) => {
         const x = wind[i % wind.length] * (side === 'left' ? -1 : 1);
         const [fill, edge] = n.state === 'later' ? ['#E5EAEE', '#C9D3DB'] : toneVar[n.tone];
@@ -73,7 +100,7 @@ function Trail({ nodes, side = 'right' }: { nodes: Node[]; side?: 'left' | 'righ
                     style={{ borderColor: fill, clipPath: 'polygon(50% 50%, 50% 0, 100% 0, 100% 100%, 0 100%, 0 60%)' }}
                   />
                   <span className="bob absolute -top-[54px] left-1/2 -translate-x-1/2 whitespace-nowrap rounded-[12px] border-2 border-[var(--hair)] bg-white px-3 py-1.5 text-[14px] font-black" style={{ color: edge }}>
-                    Next up
+                    {n.bubble ?? 'Next up'}
                     <span className="absolute -bottom-[7px] left-1/2 h-3 w-3 -translate-x-1/2 rotate-45 border-b-2 border-r-2 border-[var(--hair)] bg-white" />
                   </span>
                 </>
@@ -91,6 +118,13 @@ function Trail({ nodes, side = 'right' }: { nodes: Node[]; side?: 'left' | 'righ
               <p className={`text-[15px] font-black leading-tight ${n.state === 'later' ? 'text-[var(--muted)]' : ''}`}>{n.title}</p>
               <p className="mt-0.5 text-[13px] font-bold leading-snug text-[var(--muted)]">{n.sub}</p>
             </div>
+            {buddy?.at === i && (
+              <Buddy
+                pose={buddy.pose}
+                look={labelRight ? 1 : -1}
+                className={`pointer-events-none absolute top-1/2 hidden w-[104px] -translate-y-1/2 md:block ${labelRight ? 'right-[calc(50%+62px)]' : 'left-[calc(50%+62px)]'}`}
+              />
+            )}
           </li>
         );
       })}
@@ -98,15 +132,24 @@ function Trail({ nodes, side = 'right' }: { nodes: Node[]; side?: 'left' | 'righ
   );
 }
 
-function Banner({ tone, kicker, title, action, href }: { tone: 'leaf' | 'grape'; kicker: string; title: string; action: string; href: string }) {
+function Banner({ tone, kicker, title, action, href, done, total }: { tone: 'leaf' | 'grape'; kicker: string; title: string; action: string; href: string; done: number; total: number }) {
   const [bg, edge] = toneVar[tone];
   return (
-    <div className="flex items-center justify-between gap-4 rounded-[20px] px-5 py-4 text-white sm:px-6" style={{ background: bg, boxShadow: `0 5px 0 ${edge}` }}>
-      <div>
-        <p className="text-[14px] font-extrabold text-white/80">{kicker}</p>
-        <p className="text-[21px] font-black leading-tight tracking-[-0.02em] sm:text-[23px]">{title}</p>
+    <div className="relative flex items-center justify-between gap-4 overflow-hidden rounded-[22px] px-5 py-5 text-white sm:px-6" style={{ background: bg, boxShadow: `0 6px 0 ${edge}` }}>
+      <svg className="pointer-events-none absolute -right-6 -top-10 h-[150px] w-[150px] opacity-[.14]" viewBox="0 0 100 100" aria-hidden>
+        <path d="M50 88C20 66 8 50 8 33a20 20 0 0 1 42-11 20 20 0 0 1 42 11c0 17-12 33-42 55z" fill="#fff" />
+      </svg>
+      <div className="relative min-w-0">
+        <p className="text-[14px] font-extrabold text-white/85">{kicker}</p>
+        <p className="text-[21px] font-black leading-tight tracking-[-0.02em] sm:text-[24px]">{title}</p>
+        <div className="mt-3 flex items-center gap-1.5" aria-label={`${done} of ${total} done`}>
+          {Array.from({ length: total }).map((_, i) => (
+            <span key={i} className={`h-2.5 w-7 rounded-full sm:w-9 ${i < done ? 'bg-white' : 'bg-white/30'}`} />
+          ))}
+          <span className="ml-1.5 text-[13px] font-black text-white/90">{done}/{total}</span>
+        </div>
       </div>
-      <Link href={href} className="btn3d shrink-0 border-2 border-white/40 px-4 py-2.5 text-[14px] text-white" style={{ background: 'rgba(255,255,255,.14)', ['--edge' as string]: edge }}>
+      <Link href={href} className="btn3d relative shrink-0 border-2 border-white/40 px-4 py-2.5 text-[14px] text-white" style={{ background: 'rgba(255,255,255,.14)', ['--edge' as string]: edge }}>
         {action}
       </Link>
     </div>
@@ -155,6 +198,39 @@ function StreakCard() {
           </div>
         ))}
       </div>
+    </section>
+  );
+}
+
+function QuestsCard() {
+  const quests = [
+    { t: 'Take every dose for 7 days', v: 4, of: 7, c: '#FF9F1C', Icon: IcPill },
+    { t: 'Log peak flow 5 mornings', v: 4, of: 5, c: 'var(--sky)', Icon: IcLung },
+    { t: 'Share asthma notes before Monday', v: 1, of: 1, c: 'var(--grape)', Icon: IcDoctor },
+  ];
+  return (
+    <section className="chunk p-5">
+      <div className="flex items-center justify-between">
+        <h2 className="text-[17px] font-black">This week</h2>
+        <span className="text-[13px] font-extrabold text-[var(--muted)]">3 days left</span>
+      </div>
+      <ul className="mt-3 space-y-4">
+        {quests.map(({ t, v, of, c, Icon }) => (
+          <li key={t} className="flex items-center gap-3">
+            <Icon className="h-10 w-10 shrink-0" />
+            <div className="min-w-0 flex-1">
+              <p className="text-[14.5px] font-extrabold leading-tight">{t}</p>
+              <div className="relative mt-1.5 h-4 overflow-hidden rounded-full bg-[#E5EAEE]">
+                <span className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${(v / of) * 100}%`, background: c }}>
+                  <span className="absolute inset-x-2 top-[3px] h-[4px] rounded-full bg-white/35" />
+                </span>
+                <span className="tnum absolute inset-0 grid place-items-center text-[11px] font-black text-[var(--ink)]/70">{v} / {of}</span>
+              </div>
+            </div>
+            {v === of && <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[var(--leaf)] text-white"><IcCheck className="h-4 w-4" /></span>}
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }
@@ -231,28 +307,30 @@ export default function DashboardHome() {
       <div className="min-w-0 flex-1">
         <div className="mb-6 xl:hidden"><StatChips /></div>
 
-        <Banner tone="leaf" kicker={date || 'Today'} title="4 of 5 done today" action="Show my pass" href="/dashboard/qr-code" />
+        <Banner tone="leaf" kicker={date || 'Today'} title="4 of 5 done today" action="Show my pass" href="/dashboard/qr-code" done={4} total={5} />
 
         {/* Nabd says hello */}
-        <div className="mt-6 flex items-end gap-3">
-          <Buddy pose="wave" className="w-[92px] shrink-0 sm:w-[110px]" />
-          <div className="relative mb-6 rounded-[18px] border-2 border-[var(--hair)] bg-white px-4 py-3">
-            <span className="absolute -left-[8px] bottom-5 h-3.5 w-3.5 rotate-45 border-b-2 border-l-2 border-[var(--hair)] bg-white" />
-            <p className="text-[16px] font-black">{greet}, {patient.first}!</p>
-            <p className="text-[14.5px] font-bold text-[var(--ink-2)]">Dr. Benali opened your record this morning. Your inhaler is the last thing left today.</p>
+        <div className="mt-7 flex items-end gap-3">
+          <Buddy pose="wave" className="w-[92px] shrink-0 sm:w-[116px]" />
+          <div className="relative mb-4 flex-1 rounded-[20px] border-2 border-b-4 border-[var(--hair)] bg-white px-4 py-3.5 sm:px-5">
+            <span className="absolute -left-[9px] bottom-6 h-4 w-4 rotate-45 border-b-2 border-l-2 border-[var(--hair)] bg-white" />
+            <p className="text-[17px] font-black">{greet}, {patient.first}!</p>
+            <p className="mt-0.5 text-[14.5px] font-bold text-[var(--ink-2)]">Dr. Benali opened your record this morning. Your inhaler at 21:00 is the last thing left today.</p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button type="button" className="btn3d btn-sky px-4 py-2 text-[14px]">Remind me at 21:00</button>
+              <Link href="/dashboard/medications" className="btn3d btn-white px-4 py-2 text-[14px]">See medicines</Link>
+            </div>
           </div>
         </div>
 
-        <Trail nodes={today} />
+        <Trail nodes={today} buddy={{ at: 3, pose: 'cheer' }} />
 
-        <Banner tone="grape" kicker="Monday 22 December" title="Asthma follow-up with Dr. Tazi" action="Directions" href="/dashboard/appointments" />
-        <div className="relative">
-          <Trail nodes={visit} side="left" />
-          <Buddy pose="idle" look={-1} className="pointer-events-none absolute right-0 top-10 hidden w-[120px] md:block" />
-        </div>
+        <Banner tone="grape" kicker="Monday 22 December" title="Asthma follow-up with Dr. Tazi" action="Directions" href="/dashboard/appointments" done={1} total={3} />
+        <Trail nodes={visit} side="left" buddy={{ at: 2, pose: 'hold' }} />
 
         <div className="mt-2 space-y-5 xl:hidden">
           <Pass />
+          <QuestsCard />
           <StreakCard />
           <PeakFlowCard />
           <AccessCard />
@@ -262,6 +340,7 @@ export default function DashboardHome() {
       <aside className="hidden w-[350px] shrink-0 space-y-5 xl:block">
         <StatChips />
         <Pass />
+        <QuestsCard />
         <StreakCard />
         <PeakFlowCard />
         <AccessCard />
