@@ -1,19 +1,16 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { loadSlim } from '@tsparticles/slim';
-import { Particles } from '@tsparticles/react';
-import { Engine } from '@tsparticles/engine';
+import Particles, { initParticlesEngine } from '@tsparticles/react';
 
 export default function ParticlesBackground() {
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  const particlesInit = useCallback(async (engine: Engine) => {
-    await loadSlim(engine);
+    initParticlesEngine(async (engine) => {
+      await loadSlim(engine);
+    }).then(() => setMounted(true));
   }, []);
 
   if (!mounted) return null;
@@ -22,7 +19,6 @@ export default function ParticlesBackground() {
     <div className="fixed inset-0 z-0 pointer-events-none">
       <Particles
         id="tsparticles"
-        init={particlesInit}
         className="h-full w-full"
         options={{
           background: {

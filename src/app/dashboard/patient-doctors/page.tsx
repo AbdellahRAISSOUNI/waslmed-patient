@@ -17,6 +17,9 @@ interface ConnectedDoctor {
   specialization?: string;
   profileImage?: string;
   hospital?: string;
+  requestDate: string;
+  reason?: string;
+  notes?: string;
 }
 
 export default function PatientDoctorsPage() {

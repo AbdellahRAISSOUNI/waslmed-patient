@@ -362,7 +362,7 @@ export async function GET(req: Request) {
       // If documentId is provided, return only that document
       if (documentId && conversation.documentAnalyses?.length) {
         const document = conversation.documentAnalyses.find(
-          doc => doc._id.toString() === documentId
+          (doc: { _id: { toString(): string } }) => doc._id.toString() === documentId
         );
         
         if (!document) {
@@ -433,7 +433,7 @@ export async function DELETE(req: Request) {
     
     // Remove the document from the array
     const documentIndex = conversation.documentAnalyses.findIndex(
-      doc => doc._id.toString() === documentId
+      (doc: { _id: { toString(): string } }) => doc._id.toString() === documentId
     );
     
     if (documentIndex === -1) {

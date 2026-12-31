@@ -118,7 +118,7 @@ export default function AdminPage() {
               )}
             </button>
             <p className="text-sm text-gray-500 mt-2">
-              This will update all connections to "approved" status.
+              This will update all connections to &quot;approved&quot; status.
             </p>
           </div>
 

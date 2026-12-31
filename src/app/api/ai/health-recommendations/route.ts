@@ -62,9 +62,9 @@ Age: ${age}
 Gender: ${gender}
 Height: ${height} cm
 Weight: ${weight} kg
-${allergies?.length ? `Allergies: ${allergies.map(a => a.allergen).join(', ')}` : 'No known allergies'}
-${medications?.length ? `Current medications: ${medications.map(m => m.name).join(', ')}` : 'No current medications'}
-${conditions?.length ? `Medical conditions: ${conditions.map(c => c.name).join(', ')}` : 'No known medical conditions'}
+${allergies?.length ? `Allergies: ${allergies.map((a: { allergen: string }) => a.allergen).join(', ')}` : 'No known allergies'}
+${medications?.length ? `Current medications: ${medications.map((m: { name: string }) => m.name).join(', ')}` : 'No current medications'}
+${conditions?.length ? `Medical conditions: ${conditions.map((c: { name: string }) => c.name).join(', ')}` : 'No known medical conditions'}
 ${lifestyle ? `Lifestyle: 
 - Smoking: ${lifestyle.smokingStatus || 'unknown'}
 - Alcohol: ${lifestyle.alcoholConsumption || 'unknown'}

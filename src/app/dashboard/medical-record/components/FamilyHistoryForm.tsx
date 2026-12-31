@@ -270,7 +270,7 @@ export default function FamilyHistoryForm({ initialData, onSave, isSaving }: Fam
 
                     {/* Visual relationship selector (simplified version) */}
                     <div className="mt-2 grid grid-cols-3 sm:grid-cols-6 gap-1">
-                      {Object.keys(familyRelationships).flatMap(category => 
+                      {(Object.keys(familyRelationships) as (keyof typeof familyRelationships)[]).flatMap(category => 
                         familyRelationships[category].slice(0, 6).map((rel) => (
                           <motion.button
                             whileHover={{ scale: 1.05 }}

@@ -4,8 +4,39 @@ import { useState, useEffect } from 'react';
 import { UserCircleIcon, UserIcon, PhoneIcon, IdentificationIcon } from '@heroicons/react/24/outline';
 import { motion } from 'framer-motion';
 
-export default function PersonalInfoForm({ initialData, onSave, isSaving }) {
-  const [formData, setFormData] = useState({
+interface EmergencyContact {
+  name: string;
+  relationship: string;
+  phone: string;
+}
+
+interface PersonalInfo {
+  dateOfBirth: string;
+  gender: string;
+  bloodType: string;
+  height: string;
+  weight: string;
+  maritalStatus: string;
+  occupation: string;
+  emergencyContact: EmergencyContact;
+}
+
+interface PersonalInfoData {
+  profileImage: string;
+  personalInfo: PersonalInfo;
+}
+
+interface PersonalInfoFormProps {
+  initialData: {
+    profileImage?: string;
+    personalInfo?: Partial<Omit<PersonalInfo, 'emergencyContact'>> & { emergencyContact?: Partial<EmergencyContact> };
+  } | null;
+  onSave: (data: PersonalInfoData) => void;
+  isSaving: boolean;
+}
+
+export default function PersonalInfoForm({ initialData, onSave, isSaving }: PersonalInfoFormProps) {
+  const [formData, setFormData] = useState<PersonalInfoData>({
     profileImage: '',
     personalInfo: {
       dateOfBirth: '',
@@ -54,7 +85,7 @@ export default function PersonalInfoForm({ initialData, onSave, isSaving }) {
     }
   }, [initialData]);
 
-  const handleChange = (e) => {
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
     setFormTouched(true);
     
@@ -63,7 +94,7 @@ export default function PersonalInfoForm({ initialData, onSave, isSaving }) {
       setFormData({
         ...formData,
         [section]: {
-          ...formData[section],
+          ...(formData[section as keyof PersonalInfoData] as object),
           [field]: value
         }
       });
@@ -87,23 +118,23 @@ export default function PersonalInfoForm({ initialData, onSave, isSaving }) {
     }
   };
 
-  const handleImageChange = (e) => {
-    const file = e.target.files[0];
+  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
     if (file) {
       const reader = new FileReader();
       reader.onloadend = () => {
         setFormData({
           ...formData,
-          profileImage: reader.result
+          profileImage: reader.result as string
         });
-        setImagePreview(reader.result);
+        setImagePreview(reader.result as string);
         setFormTouched(true);
       };
       reader.readAsDataURL(file);
     }
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     onSave({
       ...initialData,
@@ -126,7 +157,7 @@ export default function PersonalInfoForm({ initialData, onSave, isSaving }) {
     return null;
   };
   
-  const getBMICategory = (bmi) => {
+  const getBMICategory = (bmi: string | null) => {
     if (!bmi) return null;
     
     const numBMI = parseFloat(bmi);

@@ -70,7 +70,7 @@ export async function GET() {
     const potentialConversations = await Promise.all(
       approvedDoctors.map(async (doctorConn: DoctorConnection) => {
         // Get the actual doctor document for any additional info needed
-        const doctor = await Doctor.findById(doctorConn.doctorId).lean();
+        const doctor = await Doctor.findById(doctorConn.doctorId).lean<{ name?: string; profileImage?: string; specialization?: string; hospital?: string }>();
         
         // Combine data from both doctor document and connection data
         const doctorInfo = {

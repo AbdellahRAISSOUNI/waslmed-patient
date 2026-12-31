@@ -27,7 +27,7 @@ export async function GET() {
       medicalRecordId: record._id,
       userId: record.user,
       connectedDoctorsCount: record.connectedDoctors?.length || 0,
-      connectedDoctors: record.connectedDoctors?.map(doc => ({
+      connectedDoctors: record.connectedDoctors?.map((doc: Record<string, unknown>) => ({
         doctorId: doc.doctorId,
         doctorName: doc.doctorName,
         status: doc.status,
@@ -41,7 +41,7 @@ export async function GET() {
       name: doctor.name,
       email: doctor.email,
       patientsCount: doctor.patients?.length || 0,
-      patients: doctor.patients?.map(patient => ({
+      patients: doctor.patients?.map((patient: Record<string, unknown>) => ({
         patientId: patient.patientId,
         medicalRecordId: patient.medicalRecordId,
         status: patient.status,

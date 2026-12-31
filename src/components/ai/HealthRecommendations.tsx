@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { HealthRecommendation, HealthRecommendationsResponse } from '@/types/ai';
+import { HealthRecommendation, HealthRecommendationResponse } from '@/types/ai';
 import { motion } from 'framer-motion';
 import ErrorMessage from './ErrorMessage';
 import LoadingIndicator from './LoadingIndicator';
@@ -82,7 +82,7 @@ export default function HealthRecommendations() {
           return;
         }
 
-        const data: HealthRecommendationsResponse = await response.json();
+        const data: HealthRecommendationResponse = await response.json();
         
         if (data.conversationId) {
           setConversationId(data.conversationId);
@@ -123,7 +123,7 @@ export default function HealthRecommendations() {
         throw new Error(errorData.error || 'Failed to generate recommendations');
       }
 
-      const data: HealthRecommendationsResponse = await response.json();
+      const data: HealthRecommendationResponse = await response.json();
       
       if (data.conversationId) {
         setConversationId(data.conversationId);

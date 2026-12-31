@@ -68,12 +68,12 @@ export async function POST(req: Request) {
     }).sort({ createdAt: -1 });
     
     // Extract previous symptoms to detect changes
-    let previousSymptoms = [];
+    let previousSymptoms: string[] = [];
     let symptomTrends = '';
     
     if (previousEarlyWarningData && previousEarlyWarningData.messages.length > 1) {
       // Try to find user messages with symptom data
-      const userMessages = previousEarlyWarningData.messages.filter(msg => msg.role === 'user');
+      const userMessages = previousEarlyWarningData.messages.filter((msg: { role: string }) => msg.role === 'user');
       if (userMessages.length > 0) {
         // Get the most recent message
         const lastMessage = userMessages[userMessages.length - 1].content;
@@ -81,12 +81,12 @@ export async function POST(req: Request) {
         // Simple extraction of symptoms if they are mentioned
         if (lastMessage.includes('Symptoms:')) {
           const symptomsSection = lastMessage.split('Symptoms:')[1].split('\n')[0];
-          previousSymptoms = symptomsSection.split(',').map(s => s.trim());
+          previousSymptoms = symptomsSection.split(',').map((s: string) => s.trim());
           
           // Compare previous with current
-          const newSymptoms = recentSymptoms.filter(s => !previousSymptoms.includes(s));
+          const newSymptoms = recentSymptoms.filter((s: string) => !previousSymptoms.includes(s));
           const resolvedSymptoms = previousSymptoms.filter(s => !recentSymptoms.includes(s));
-          const continuingSymptoms = recentSymptoms.filter(s => previousSymptoms.includes(s));
+          const continuingSymptoms = recentSymptoms.filter((s: string) => previousSymptoms.includes(s));
           
           if (newSymptoms.length || resolvedSymptoms.length || continuingSymptoms.length) {
             symptomTrends = 'Symptom changes from previous report:\n';
@@ -104,8 +104,8 @@ export async function POST(req: Request) {
 PATIENT PROFILE:
 - Age: ${age}
 - Gender: ${gender}
-${conditions?.length ? `- Medical conditions: ${conditions.map(c => c.name).join(', ')}` : '- No known medical conditions'}
-${medications?.length ? `- Current medications: ${medications.map(m => m.name).join(', ')}` : '- No current medications'}
+${conditions?.length ? `- Medical conditions: ${conditions.map((c: { name: string }) => c.name).join(', ')}` : '- No known medical conditions'}
+${medications?.length ? `- Current medications: ${medications.map((m: { name: string }) => m.name).join(', ')}` : '- No current medications'}
 
 CURRENT STATUS:
 ${recentSymptoms.length ? `- Recent symptoms: ${recentSymptoms.join(', ')}` : '- No current symptoms reported'}
@@ -189,7 +189,7 @@ Provide an evidence-based analysis while being careful not to alarm the patient 
       const analysisData = JSON.parse(jsonSubstring);
       
       // Create early warning flags for storage
-      const earlyWarningFlags = analysisData.earlyWarningAnalysis.concerningPatterns.map(pattern => ({
+      const earlyWarningFlags = analysisData.earlyWarningAnalysis.concerningPatterns.map((pattern: { issue: string; severity: string; suggestedAction: string }) => ({
         issue: pattern.issue,
         severity: pattern.severity,
         suggestedAction: pattern.suggestedAction,
@@ -244,7 +244,7 @@ Provide an evidence-based analysis while being careful not to alarm the patient 
         conversation.earlyWarningFlags.push(...earlyWarningFlags);
         
         // Add summary response
-        const highSeverityIssues = earlyWarningFlags.filter(flag => flag.severity === 'high');
+        const highSeverityIssues = earlyWarningFlags.filter((flag: { severity: string }) => flag.severity === 'high');
         let responseContent = '';
         
         if (highSeverityIssues.length > 0) {

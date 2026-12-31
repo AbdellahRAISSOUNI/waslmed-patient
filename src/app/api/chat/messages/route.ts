@@ -77,7 +77,7 @@ export async function GET(req: NextRequest) {
       .sort({ timestamp: 1 })
       .skip(skip)
       .limit(limit + 1)
-      .lean();
+      .lean<ChatMessageType[]>();
       
       // Mark messages as read - using mongoose methods
       await ChatMessage.updateMany(
@@ -117,7 +117,7 @@ export async function GET(req: NextRequest) {
       .sort({ timestamp: 1 })
       .skip(skip)
       .limit(limit + 1)
-      .lean();
+      .lean<ChatMessageType[]>();
       
       // Mark messages as read - using mongoose methods
       await ChatMessage.updateMany(

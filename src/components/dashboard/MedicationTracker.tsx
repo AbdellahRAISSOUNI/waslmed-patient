@@ -137,8 +137,8 @@ export default function MedicationTracker() {
         setMedications(processedMedications);
         
         // Calculate today's take rate
-        const totalDoses = processedMedications.reduce((total, med) => total + (med.timesPerDay || 0), 0);
-        const takenDoses = processedMedications.reduce((total, med) => total + (med.timesTaken || 0), 0);
+        const totalDoses = processedMedications.reduce((total: number, med: Medication) => total + (med.timesPerDay || 0), 0);
+        const takenDoses = processedMedications.reduce((total: number, med: Medication) => total + (med.timesTaken || 0), 0);
         
         if (totalDoses > 0) {
           setTodaysTakeRate(Math.round((takenDoses / totalDoses) * 100));

@@ -74,11 +74,11 @@ BASIC INFORMATION:
 ${bmi ? `- BMI: ${bmi}` : ''}
 
 MEDICAL HISTORY:
-${conditions?.length ? `- Medical conditions: ${conditions.map(c => c.name).join(', ')}` : '- No known medical conditions'}
-${medications?.length ? `- Current medications: ${medications.map(m => m.name).join(', ')}` : '- No current medications'}
+${conditions?.length ? `- Medical conditions: ${conditions.map((c: { name: string }) => c.name).join(', ')}` : '- No known medical conditions'}
+${medications?.length ? `- Current medications: ${medications.map((m: { name: string }) => m.name).join(', ')}` : '- No current medications'}
 
 FAMILY HISTORY:
-${familyHistory?.length ? familyHistory.map(f => `- ${f.condition} (${f.relationship})`).join('\n') : '- No family history recorded'}
+${familyHistory?.length ? familyHistory.map((f: { condition: string; relationship: string }) => `- ${f.condition} (${f.relationship})`).join('\n') : '- No family history recorded'}
 
 LIFESTYLE:
 ${lifestyle ? `- Smoking: ${lifestyle.smokingStatus || 'unknown'}

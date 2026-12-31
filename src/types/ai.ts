@@ -39,6 +39,7 @@ export interface HealthRecommendation {
   recommendation: string;
   reasonForRecommendation?: string;
   basedOnFactors?: string[];
+  createdAt?: string;
 }
 
 // Response from health recommendations API
@@ -55,13 +56,14 @@ export interface RiskAssessment {
   riskLevel: 'low' | 'moderate' | 'high' | 'very_high';
   contributingFactors: string[];
   recommendations: string[];
+  explanation?: string;
+  keyStatistics?: string[];
 }
 
 // Response from risk assessment API
 export interface RiskAssessmentResponse {
   conversationId: string;
-  message: string;
-  assessments: RiskAssessment[];
+  riskAssessment: RiskAssessment;
 }
 
 // Early warning flag
@@ -72,11 +74,23 @@ export interface EarlyWarningFlag {
   detectedAt: Date;
 }
 
+// A pattern the early warning check found
+export interface EarlyWarningPattern {
+  issue: string;
+  severity: 'low' | 'medium' | 'high';
+  relatedTo?: string;
+  suggestedAction: string;
+}
+
 // Response from early warning API
 export interface EarlyWarningResponse {
   conversationId: string;
-  message: string;
-  warnings: EarlyWarningFlag[];
+  earlyWarningAnalysis: {
+    concerningPatterns: EarlyWarningPattern[];
+    normalFindings: string[];
+    analysisExplanation: string;
+    monitoringRecommendations: string[];
+  };
 }
 
 // Document analysis types

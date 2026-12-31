@@ -4,8 +4,38 @@ import { useState, useEffect } from 'react';
 import { PlusCircleIcon, XCircleIcon, PlusIcon, DocumentTextIcon, ExclamationCircleIcon } from '@heroicons/react/24/outline';
 import { motion } from 'framer-motion';
 
-export default function MedicationsForm({ initialData, onSave, isSaving }) {
-  const [formData, setFormData] = useState({
+interface MedicationItem {
+  name: string;
+  dosage: string;
+  frequency: string;
+  startDate: string;
+  endDate: string;
+  prescribedBy: string;
+  purpose: string;
+}
+
+interface AllergyItem {
+  allergen: string;
+  severity: string;
+  reaction: string;
+  diagnosedDate: string;
+}
+
+interface MedicationsData {
+  medications: MedicationItem[];
+  allergies: AllergyItem[];
+}
+
+type Section = keyof MedicationsData;
+
+interface MedicationsFormProps {
+  initialData: Partial<MedicationsData> | null;
+  onSave: (data: MedicationsData) => void;
+  isSaving: boolean;
+}
+
+export default function MedicationsForm({ initialData, onSave, isSaving }: MedicationsFormProps) {
+  const [formData, setFormData] = useState<MedicationsData>({
     medications: [],
     allergies: [],
   });
@@ -20,7 +50,7 @@ export default function MedicationsForm({ initialData, onSave, isSaving }) {
     }
   }, [initialData]);
 
-  const handleAddItem = (section) => {
+  const handleAddItem = (section: Section) => {
     let newItem;
     
     if (section === 'medications') {
@@ -49,15 +79,15 @@ export default function MedicationsForm({ initialData, onSave, isSaving }) {
     setFormTouched(true);
   };
 
-  const handleRemoveItem = (section, index) => {
+  const handleRemoveItem = (section: Section, index: number) => {
     setFormData({
       ...formData,
-      [section]: formData[section].filter((_, i) => i !== index)
+      [section]: (formData[section] as (MedicationItem | AllergyItem)[]).filter((_, i) => i !== index)
     });
     setFormTouched(true);
   };
 
-  const handleChange = (section, index, field, value) => {
+  const handleChange = (section: Section, index: number, field: string, value: string) => {
     const updatedItems = [...formData[section]];
     updatedItems[index] = {
       ...updatedItems[index],
@@ -71,7 +101,7 @@ export default function MedicationsForm({ initialData, onSave, isSaving }) {
     setFormTouched(true);
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     onSave({
       ...initialData,

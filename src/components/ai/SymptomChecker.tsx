@@ -174,7 +174,7 @@ export default function SymptomChecker() {
       >
         {isHistoryVisible && (
           <ConversationHistory
-            activeTab="symptom-check"
+            activeTab="symptom_check"
             onSelectConversation={loadConversation}
             onNewConversation={startNewConversation}
             currentConversationId={conversationId}

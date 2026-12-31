@@ -63,7 +63,7 @@ export async function GET(req: NextRequest) {
       // If the other participant is a doctor, fetch their details
       if (otherParticipant && otherParticipant.type === 'Doctor') {
         try {
-          const doctorDetails = await Doctor.findById(otherParticipant.id).lean();
+          const doctorDetails = await Doctor.findById(otherParticipant.id).lean<{ name?: string; profileImage?: string; specialization?: string }>();
           if (doctorDetails) {
             enhancedParticipant = {
               ...enhancedParticipant,
@@ -80,8 +80,8 @@ export async function GET(req: NextRequest) {
       // If the other participant is a user/patient, fetch their details
       if (otherParticipant && otherParticipant.type === 'User') {
         try {
-          const userDetails = await User.findById(otherParticipant.id).lean();
-          const medicalRecord = await mongoose.model('MedicalRecord').findOne({ user: otherParticipant.id }).lean();
+          const userDetails = await User.findById(otherParticipant.id).lean<{ name?: string }>();
+          const medicalRecord = await mongoose.model('MedicalRecord').findOne({ user: otherParticipant.id }).lean<{ profileImage?: string }>();
           
           if (userDetails) {
             enhancedParticipant = {
