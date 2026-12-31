@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev --turbopack",
-    "build": "next build",
+    "build": "next build; r=$?; npx tsc --noEmit --incremental false; exit $r",
     "start": "next start",
     "lint": "next lint"
   },
