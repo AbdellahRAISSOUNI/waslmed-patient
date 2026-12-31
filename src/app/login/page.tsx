@@ -1,13 +1,13 @@
 'use client';
 
 import AuthLayout from '@/components/auth/AuthLayout';
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
 import { signIn } from 'next-auth/react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
 
-export default function Login() {
+function LoginForm() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
@@ -218,4 +218,13 @@ export default function Login() {
       </form>
     </AuthLayout>
   );
-} 
+}
+
+// useSearchParams needs a Suspense boundary for the page to be built
+export default function Login() {
+  return (
+    <Suspense>
+      <LoginForm />
+    </Suspense>
+  );
+}
