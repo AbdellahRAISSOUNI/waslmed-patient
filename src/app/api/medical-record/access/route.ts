@@ -32,7 +32,7 @@ export async function POST(req: NextRequest) {
 
     // Token validation (optional - can be implemented for additional security)
     if (doctorToken) {
-      const validToken = doctor.accessTokens && doctor.accessTokens.some((tokenObj: any) => 
+      const validToken = doctor.accessTokens && doctor.accessTokens.some((tokenObj: { token: string; expires: Date }) => 
         tokenObj.token === doctorToken && new Date(tokenObj.expires) > new Date()
       );
 
@@ -49,7 +49,7 @@ export async function POST(req: NextRequest) {
 
     // Check if the doctor is authorized to access this medical record
     const isAuthorized = medicalRecord.connectedDoctors.some(
-      (connection: any) => 
+      (connection: { doctorId: { toString(): string }; status: string }) => 
         connection.doctorId.toString() === doctorId && 
         connection.status === 'approved'
     );
@@ -57,7 +57,7 @@ export async function POST(req: NextRequest) {
     if (!isAuthorized) {
       // Check if a connection request already exists
       const existingConnection = medicalRecord.connectedDoctors.find(
-        (connection: any) => connection.doctorId.toString() === doctorId
+        (connection: { doctorId: { toString(): string } }) => connection.doctorId.toString() === doctorId
       );
 
       // If a connection already exists, just log the access attempt
@@ -144,7 +144,7 @@ export async function PATCH(req: NextRequest) {
     }
 
     // Verify doctor's token
-    const validToken = doctor.accessTokens.some((tokenObj: any) => 
+    const validToken = doctor.accessTokens.some((tokenObj: { token: string; expires: Date }) => 
       tokenObj.token === doctorToken && new Date(tokenObj.expires) > new Date()
     );
 
@@ -160,7 +160,7 @@ export async function PATCH(req: NextRequest) {
 
     // Check if the doctor is authorized to edit this medical record
     const isAuthorized = medicalRecord.connectedDoctors.some(
-      (connection: any) => 
+      (connection: { doctorId: { toString(): string }; status: string }) => 
         connection.doctorId.toString() === doctorId && 
         connection.status === 'approved'
     );

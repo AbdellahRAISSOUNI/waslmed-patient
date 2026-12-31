@@ -27,7 +27,7 @@ export default function ChatSidebar({
     (conv) => {
       // Safely access the name property and handle missing values
       const name = conv.otherParticipant?.name || '';
-      const specialization = (conv.otherParticipant as any)?.specialization || '';
+      const specialization = conv.otherParticipant?.specialization || '';
       return name.toLowerCase().includes(searchTerm.toLowerCase()) || 
              specialization.toLowerCase().includes(searchTerm.toLowerCase());
     }
@@ -185,9 +185,9 @@ export default function ChatSidebar({
                         )}
                       </div>
                       
-                      {(conversation.otherParticipant as any)?.specialization && (
+                      {conversation.otherParticipant?.specialization && (
                         <p className="text-xs text-blue-600 truncate">
-                          {(conversation.otherParticipant as any).specialization}
+                          {conversation.otherParticipant.specialization}
                         </p>
                       )}
                       
@@ -269,15 +269,15 @@ export default function ChatSidebar({
                         </h3>
                       </div>
                       
-                      {(conversation.otherParticipant as any)?.specialization && (
+                      {conversation.otherParticipant?.specialization && (
                         <p className="text-xs text-blue-600 truncate">
-                          {(conversation.otherParticipant as any).specialization}
+                          {conversation.otherParticipant.specialization}
                         </p>
                       )}
                       
-                      {(conversation.otherParticipant as any)?.hospital && (
+                      {conversation.otherParticipant?.hospital && (
                         <p className="text-xs text-gray-500 truncate">
-                          {(conversation.otherParticipant as any).hospital}
+                          {conversation.otherParticipant.hospital}
                         </p>
                       )}
                       

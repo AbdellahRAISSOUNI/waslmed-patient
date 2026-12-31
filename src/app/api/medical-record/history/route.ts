@@ -4,6 +4,9 @@ import dbConnect from '@/lib/mongoose';
 import User from '@/models/User';
 import MedicalRecord from '@/models/MedicalRecord';
 
+type AccessEntry = { doctorId: { toString(): string }; accessDate: Date };
+type EditEntry = { editedBy: { doctorId: { toString(): string } }; editedAt: Date };
+
 export async function GET(req: NextRequest) {
   try {
     // Get the user session
@@ -40,8 +43,8 @@ export async function GET(req: NextRequest) {
     }
 
     // Prepare response data
-    let accessHistory = [];
-    let editHistory = [];
+    let accessHistory: AccessEntry[] = [];
+    let editHistory: EditEntry[] = [];
 
     // Get access history
     if (historyType === 'all' || historyType === 'access') {
@@ -50,13 +53,13 @@ export async function GET(req: NextRequest) {
       // Filter by doctor if doctorId is provided
       if (doctorId) {
         accessHistory = accessHistory.filter(
-          (log: any) => log.doctorId.toString() === doctorId
+          (log) => log.doctorId.toString() === doctorId
         );
       }
       
       // Sort by access date (newest first)
       accessHistory = accessHistory.sort(
-        (a: any, b: any) => new Date(b.accessDate).getTime() - new Date(a.accessDate).getTime()
+        (a, b) => new Date(b.accessDate).getTime() - new Date(a.accessDate).getTime()
       );
       
       // Paginate results
@@ -70,13 +73,13 @@ export async function GET(req: NextRequest) {
       // Filter by doctor if doctorId is provided
       if (doctorId) {
         editHistory = editHistory.filter(
-          (edit: any) => edit.editedBy.doctorId.toString() === doctorId
+          (edit) => edit.editedBy.doctorId.toString() === doctorId
         );
       }
       
       // Sort by edit date (newest first)
       editHistory = editHistory.sort(
-        (a: any, b: any) => new Date(b.editedAt).getTime() - new Date(a.editedAt).getTime()
+        (a, b) => new Date(b.editedAt).getTime() - new Date(a.editedAt).getTime()
       );
       
       // Paginate results

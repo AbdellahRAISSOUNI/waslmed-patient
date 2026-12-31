@@ -255,11 +255,11 @@ export async function GET(req: Request) {
     if (riskType) {
       // Filter by risk type
       const filteredAssessments = conversation.healthRiskAssessments.filter(
-        (assessment: any) => assessment.riskType === riskType
+        (assessment: { riskType: string }) => assessment.riskType === riskType
       );
       
       // Sort by date (newest first)
-      filteredAssessments.sort((a: any, b: any) => 
+      filteredAssessments.sort((a: { assessmentDate: Date }, b: { assessmentDate: Date }) => 
         new Date(b.assessmentDate).getTime() - new Date(a.assessmentDate).getTime()
       );
       
@@ -270,7 +270,7 @@ export async function GET(req: Request) {
     } else {
       // Return all risk assessments, sorted by date
       const sortedAssessments = [...conversation.healthRiskAssessments].sort(
-        (a: any, b: any) => new Date(b.assessmentDate).getTime() - new Date(a.assessmentDate).getTime()
+        (a: { assessmentDate: Date }, b: { assessmentDate: Date }) => new Date(b.assessmentDate).getTime() - new Date(a.assessmentDate).getTime()
       );
       
       return NextResponse.json({

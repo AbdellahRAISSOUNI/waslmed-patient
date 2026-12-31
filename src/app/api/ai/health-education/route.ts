@@ -27,7 +27,7 @@ const generateSystemPrompt = async (userId: string, contentType: string, topic?:
     }
     
     // Extract relevant information from medical record
-    const { personalInfo, conditions, allergies, medications } = medicalRecord;
+    const { personalInfo, conditions, medications } = medicalRecord;
     
     // Basic personal info
     let ageInfo = '';
@@ -117,7 +117,7 @@ export async function POST(req: Request) {
       try {
         console.log('Registering AIConversation model...');
         // Import the schema directly to ensure it's using the latest definition
-        const AIConversationSchema = require('@/models/AIConversation').default.schema;
+        const AIConversationSchema = AIConversation.schema;
         mongoose.model('AIConversation', AIConversationSchema);
       } catch (error) {
         console.error('Error registering AIConversation model:', error);
@@ -280,7 +280,7 @@ export async function GET(req: Request) {
       try {
         console.log('Registering AIConversation model...');
         // Import the schema directly to ensure it's using the latest definition
-        const AIConversationSchema = require('@/models/AIConversation').default.schema;
+        const AIConversationSchema = AIConversation.schema;
         mongoose.model('AIConversation', AIConversationSchema);
       } catch (error) {
         console.error('Error registering AIConversation model:', error);
@@ -314,7 +314,7 @@ export async function GET(req: Request) {
       
       // If contentId is provided, retrieve that specific content
       if (contentId) {
-        const content = conversation.healthEducation.find((c: any) => c._id.toString() === contentId);
+        const content = conversation.healthEducation.find((c: { _id: { toString(): string } }) => c._id.toString() === contentId);
         
         if (!content) {
           return NextResponse.json({ error: 'Content not found' }, { status: 404 });
@@ -368,7 +368,7 @@ export async function PATCH(req: Request) {
       try {
         console.log('Registering AIConversation model...');
         // Import the schema directly to ensure it's using the latest definition
-        const AIConversationSchema = require('@/models/AIConversation').default.schema;
+        const AIConversationSchema = AIConversation.schema;
         mongoose.model('AIConversation', AIConversationSchema);
       } catch (error) {
         console.error('Error registering AIConversation model:', error);
@@ -407,7 +407,7 @@ export async function PATCH(req: Request) {
     }
     
     // Find the content index
-    const contentIndex = conversation.healthEducation.findIndex((c: any) => c._id.toString() === contentId);
+    const contentIndex = conversation.healthEducation.findIndex((c: { _id: { toString(): string } }) => c._id.toString() === contentId);
     
     if (contentIndex === -1) {
       return NextResponse.json({ error: 'Content not found' }, { status: 404 });

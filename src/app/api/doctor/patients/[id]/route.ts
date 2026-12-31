@@ -9,10 +9,10 @@ import User from '@/models/User';
  */
 export async function GET(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const patientId = params.id;
+    const { id: patientId } = await params;
     const { searchParams } = new URL(req.url);
     const doctorId = searchParams.get('doctorId');
 
@@ -34,7 +34,7 @@ export async function GET(
 
     // Check if the doctor is connected to this patient
     const patientConnection = doctor.patients.find(
-      (patient: any) => patient.patientId.toString() === patientId
+      (patient: { patientId: { toString(): string } }) => patient.patientId.toString() === patientId
     );
 
     if (!patientConnection) {

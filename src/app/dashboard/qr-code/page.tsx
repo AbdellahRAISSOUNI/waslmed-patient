@@ -134,7 +134,7 @@ export default function HealthPassPage() {
               <div className="flex items-center gap-4">
                 <span className="grid h-14 w-14 shrink-0 place-items-center rounded-[18px] bg-[var(--berry)] text-[24px] font-black text-white" style={{ boxShadow: '0 4px 0 var(--berry-dark)' }}>!</span>
                 <div>
-                  <p className="text-[16px] font-black">If you can't show your phone</p>
+                  <p className="text-[16px] font-black">If you can&apos;t show your phone</p>
                   <p className="text-[14px] font-bold text-[var(--muted)]">Your record number is <span className="tnum font-black text-[var(--ink)]">{patient.record}</span>. Staff can find you with it and your date of birth.</p>
                 </div>
               </div>

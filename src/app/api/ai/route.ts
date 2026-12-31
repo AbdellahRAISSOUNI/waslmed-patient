@@ -248,7 +248,7 @@ export async function GET(req: Request) {
       return NextResponse.json(conversation);
     } else {
       // Return list of conversations (limited data)
-      let query: any = { user: user._id };
+      const query: { user: unknown; conversationType?: string } = { user: user._id };
       
       // Filter by conversation type if provided
       if (conversationType) {

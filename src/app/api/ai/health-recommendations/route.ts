@@ -178,7 +178,7 @@ Provide 3-5 recommendations that are evidence-based and personalized to this spe
 }
 
 // GET request handler - Retrieve health recommendations
-export async function GET(req: Request) {
+export async function GET() {
   try {
     // Get user session
     const session = await getServerSession();

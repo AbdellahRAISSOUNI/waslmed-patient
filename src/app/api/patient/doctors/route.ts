@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth/next';
 import dbConnect from '@/lib/mongoose';
 import User from '@/models/User';
@@ -7,7 +7,7 @@ import MedicalRecord from '@/models/MedicalRecord';
 /**
  * GET: Fetch all doctors connected to the patient
  */
-export async function GET(req: NextRequest) {
+export async function GET() {
   try {
     // Get the user session
     const session = await getServerSession();

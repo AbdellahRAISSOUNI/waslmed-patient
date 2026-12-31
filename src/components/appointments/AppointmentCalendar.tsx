@@ -201,7 +201,7 @@ const AppointmentCalendar: React.FC<AppointmentCalendarProps> = ({
     }
     
     // Safely access the role property
-    const isDoctor = session?.user ? (session.user as any).role === 'doctor' : false;
+    const isDoctor = session?.user ? session.user.role === 'doctor' : false;
     
     return (
       <div className="space-y-2 max-h-48 overflow-y-auto p-2">

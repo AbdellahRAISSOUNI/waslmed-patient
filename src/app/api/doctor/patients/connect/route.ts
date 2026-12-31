@@ -38,7 +38,7 @@ export async function POST(req: NextRequest) {
 
     // Check if connection request already exists
     const existingConnection = medicalRecord.connectedDoctors.find(
-      (connection: any) => connection.doctorId.toString() === doctorId
+      (connection: { doctorId: { toString(): string } }) => connection.doctorId.toString() === doctorId
     );
 
     if (existingConnection) {

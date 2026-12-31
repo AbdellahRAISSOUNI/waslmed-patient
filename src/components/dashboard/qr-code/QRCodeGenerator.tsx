@@ -3,9 +3,8 @@
 import { useState, useEffect, useRef } from 'react';
 import { useSession } from 'next-auth/react';
 import Link from 'next/link';
-import QRCode from 'react-qr-code';
-import { DocumentDuplicateIcon, ArrowDownTrayIcon, ShareIcon, ShieldCheckIcon, DevicePhoneMobileIcon, CheckBadgeIcon, PhoneIcon } from '@heroicons/react/24/outline';
-import { motion, AnimatePresence } from 'framer-motion';
+import { DocumentDuplicateIcon, ArrowDownTrayIcon, ShieldCheckIcon, DevicePhoneMobileIcon, PhoneIcon } from '@heroicons/react/24/outline';
+import { motion } from 'framer-motion';
 import AdvancedQRDisplay from './AdvancedQRDisplay';
 import MobilePreview from './MobilePreview';
 
@@ -16,7 +15,6 @@ export default function QRCodeGenerator() {
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [mounted, setMounted] = useState(false);
-  const [showShareOptions, setShowShareOptions] = useState(false);
   const [activeTip, setActiveTip] = useState<number | null>(null);
   const qrCodeRef = useRef<HTMLDivElement>(null);
 
@@ -57,23 +55,6 @@ export default function QRCodeGenerator() {
     navigator.clipboard.writeText(url);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
-  };
-
-  const handleShare = async () => {
-    if (!medicalRecordId || !navigator.share) {
-      setShowShareOptions(!showShareOptions);
-      return;
-    }
-    
-    try {
-      await navigator.share({
-        title: 'WaslMed Medical Record',
-        text: 'Access my medical record with this secure link:',
-        url: getMedicalRecordUrl(),
-      });
-    } catch (error) {
-      console.error('Error sharing:', error);
-    }
   };
 
   const handleDownload = () => {
@@ -136,22 +117,6 @@ export default function QRCodeGenerator() {
       y: 0, 
       opacity: 1,
       transition: { type: "spring", stiffness: 300, damping: 24 }
-    }
-  };
-
-  const pulseVariants = {
-    pulse: {
-      scale: [1, 1.05, 1],
-      boxShadow: [
-        "0 0 0 0 rgba(16, 185, 129, 0)",
-        "0 0 0 10px rgba(16, 185, 129, 0.2)",
-        "0 0 0 0 rgba(16, 185, 129, 0)"
-      ],
-      transition: {
-        duration: 2,
-        repeat: Infinity,
-        repeatType: "loop"
-      }
     }
   };
 
@@ -409,7 +374,7 @@ export default function QRCodeGenerator() {
                         Secure Authentication Happens
                       </h4>
                       <p className="text-sm text-gray-600">
-                        The app securely authenticates the provider's credentials and verifies permission to access your records.
+                        The app securely authenticates the provider&apos;s credentials and verifies permission to access your records.
                       </p>
                     </motion.div>
                     

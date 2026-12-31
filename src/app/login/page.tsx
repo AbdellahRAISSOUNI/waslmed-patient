@@ -35,7 +35,7 @@ export default function Login() {
       } else {
         router.replace(callbackUrl);
       }
-    } catch (error) {
+    } catch {
       setError('An error occurred. Please try again.');
     } finally {
       setLoading(false);
@@ -44,7 +44,7 @@ export default function Login() {
 
   const subtitle = (
     <>
-      Don't have an account?{' '}
+      Don&apos;t have an account?{' '}
       <Link href="/register" className="font-medium text-emerald-600 hover:text-emerald-500 transition-colors">
         Create one now
       </Link>

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { connectToDatabase } from '@/lib/mongodb';
-import Appointment from '@/models/Appointment';
+import Appointment, { type IAppointment } from '@/models/Appointment';
 import { getServerSession } from 'next-auth';
 import mongoose from 'mongoose';
 import Doctor from '@/models/Doctor';
@@ -38,7 +38,7 @@ export async function GET(request: NextRequest) {
     console.log("User found:", userDoc._id, "Role:", userDoc.role);
     
     // Build the query
-    const query: any = {};
+    const query: mongoose.FilterQuery<IAppointment> = {};
     
     // Add filters based on user role
     if (userDoc.role === 'doctor') {

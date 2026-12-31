@@ -1,11 +1,11 @@
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
 import Image from 'next/image';
+import { DocumentInfo } from '@/types/ai';
 
 interface DocumentUploadProps {
-  onUploadSuccess: (conversationId: string, documentInfo: any) => void;
+  onUploadSuccess: (conversationId: string, documentInfo: DocumentInfo) => void;
   conversationId?: string;
 }
 
@@ -18,7 +18,6 @@ export default function DocumentUpload({ onUploadSuccess, conversationId }: Docu
   const [error, setError] = useState<string | null>(null);
   const [dragActive, setDragActive] = useState<boolean>(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const router = useRouter();
 
   // Document types with icons and labels
   const documentTypes = [
@@ -142,8 +141,8 @@ export default function DocumentUpload({ onUploadSuccess, conversationId }: Docu
       onUploadSuccess(data.conversationId, data.documentInfo);
       resetForm();
       
-    } catch (err: any) {
-      setError(err.message || 'Failed to upload document');
+    } catch (err) {
+      setError((err instanceof Error && err.message) || 'Failed to upload document');
     } finally {
       setLoading(false);
     }

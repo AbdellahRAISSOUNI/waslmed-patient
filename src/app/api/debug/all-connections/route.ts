@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextResponse } from 'next/server';
 import dbConnect from '@/lib/mongoose';
 import MedicalRecord from '@/models/MedicalRecord';
 import Doctor from '@/models/Doctor';
@@ -7,7 +7,7 @@ import Doctor from '@/models/Doctor';
  * GET: Debug utility to view all doctor-patient connections in the system
  * This is a temporary endpoint for debugging connection issues
  */
-export async function GET(req: NextRequest) {
+export async function GET() {
   try {
     // Connect to the database
     await dbConnect();

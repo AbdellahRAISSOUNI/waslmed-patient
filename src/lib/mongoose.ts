@@ -36,7 +36,7 @@ async function dbConnect() {
         // Get current database name from connection string
         const dbName = MONGODB_URI!.split('/').pop()?.split('?')[0];
         console.log(`🏢 Connected to database: ${dbName}`);
-      } catch (err) {
+      } catch {
         console.log('ℹ️ Could not list databases (might not have admin privileges)');
       }
     }

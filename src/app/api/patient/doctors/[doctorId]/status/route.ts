@@ -3,7 +3,6 @@ import { getServerSession } from 'next-auth/next';
 import dbConnect from '@/lib/mongoose';
 import User from '@/models/User';
 import MedicalRecord from '@/models/MedicalRecord';
-import Doctor from '@/models/Doctor';
 
 /**
  * PUT: Update additional notes for a doctor connection
@@ -12,10 +11,10 @@ import Doctor from '@/models/Doctor';
  */
 export async function PUT(
   req: NextRequest,
-  { params }: { params: { doctorId: string } }
+  { params }: { params: Promise<{ doctorId: string }> }
 ) {
   try {
-    const doctorId = params.doctorId;
+    const { doctorId } = await params;
 
     // Get the user session
     const session = await getServerSession();
@@ -49,7 +48,7 @@ export async function PUT(
 
     // Find the doctor connection
     const connectionIndex = medicalRecord.connectedDoctors.findIndex(
-      (doctor: any) => doctor.doctorId.toString() === doctorId
+      (doctor: { doctorId: { toString(): string } }) => doctor.doctorId.toString() === doctorId
     );
 
     if (connectionIndex === -1) {

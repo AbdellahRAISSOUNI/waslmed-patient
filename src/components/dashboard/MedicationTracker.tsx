@@ -27,7 +27,7 @@ type Medication = {
 };
 
 export default function MedicationTracker() {
-  const { data: session, status } = useSession();
+  const { status } = useSession();
   const [mounted, setMounted] = useState(false);
   const [loading, setLoading] = useState(true);
   const [medications, setMedications] = useState<Medication[]>([]);
@@ -59,7 +59,7 @@ export default function MedicationTracker() {
         }
         
         // Process medication data to include computed fields
-        const processedMedications = data.medications.map((med: any) => {
+        const processedMedications = data.medications.map((med: Medication) => {
           // Parse dates
           const startDate = med.startDate ? new Date(med.startDate) : new Date();
           const endDate = med.endDate ? new Date(med.endDate) : undefined;
@@ -270,7 +270,7 @@ export default function MedicationTracker() {
               <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 mr-2 text-emerald-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
               </svg>
-              Today's Medication Adherence
+              Today&apos;s Medication Adherence
             </h3>
             <p className="text-gray-500 text-sm mt-1">Track your daily medication schedule</p>
           </div>

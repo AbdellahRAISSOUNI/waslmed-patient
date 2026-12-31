@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import ErrorMessage from './ErrorMessage';
 import LoadingIndicator from './LoadingIndicator';
 import ConversationHistory from './ConversationHistory';
@@ -23,10 +23,6 @@ type HealthEducationContent = {
     timeSpent?: number;
     lastInteraction?: string;
   };
-};
-
-const CONVERSATION_TYPES = {
-  HEALTH_EDUCATION: 'health_education'
 };
 
 export default function HealthEducation() {

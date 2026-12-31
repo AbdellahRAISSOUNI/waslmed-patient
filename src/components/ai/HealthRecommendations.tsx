@@ -13,7 +13,7 @@ export default function HealthRecommendations() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [selectedCategory, setSelectedCategory] = useState<CategoryType>('general');
-  const [conversationId, setConversationId] = useState<string | null>(null);
+  const [, setConversationId] = useState<string | null>(null);
 
   // Categories with icons
   const categories: { id: CategoryType; name: string; icon: React.ReactNode }[] = [

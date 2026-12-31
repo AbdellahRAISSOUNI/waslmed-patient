@@ -1,19 +1,7 @@
 import NextAuth from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
-import bcrypt from "bcryptjs";
 import dbConnect from "@/lib/mongoose";
 import User from "@/models/User";
-import { JWT } from "next-auth/jwt";
-import { Session } from "next-auth";
-
-interface UserSession extends Session {
-  user: {
-    id?: string;
-    name?: string | null;
-    email?: string | null;
-    image?: string | null;
-  };
-}
 
 const handler = NextAuth({
   providers: [
@@ -67,7 +55,6 @@ const handler = NextAuth({
   callbacks: {
     jwt({ token, user }) {
       if (user) {
-        // @ts-expect-error - user.id exists but TypeScript doesn't know it
         token.id = user.id;
         console.log("🔑 JWT token created for user:", user.email);
       }
@@ -75,7 +62,6 @@ const handler = NextAuth({
     },
     session({ session, token }) {
       if (session.user) {
-        // @ts-expect-error - we're adding id to the session
         session.user.id = token.id;
         console.log("🔄 Session updated for user:", session.user.email);
       }

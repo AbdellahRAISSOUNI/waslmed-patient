@@ -23,6 +23,8 @@ export interface Participant {
   type: 'User' | 'Doctor';
   name: string;
   profileImage?: string;
+  specialization?: string;
+  hospital?: string;
 }
 
 export interface LastMessage {

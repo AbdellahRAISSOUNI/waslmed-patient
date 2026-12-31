@@ -28,9 +28,15 @@ interface Immunization {
   batchNumber: string;
 }
 
+interface MedicalHistory {
+  conditions: MedicalCondition[];
+  surgeries: Surgery[];
+  immunizations: Immunization[];
+}
+
 interface MedicalHistoryFormProps {
-  initialData: any;
-  onSave: (data: any) => void;
+  initialData: Partial<MedicalHistory> | null;
+  onSave: (data: MedicalHistory) => void;
   isSaving: boolean;
 }
 
@@ -54,7 +60,7 @@ export default function MedicalHistoryForm({ initialData, onSave, isSaving }: Me
   }, [initialData]);
 
   const handleAddItem = (section: 'conditions' | 'surgeries' | 'immunizations') => {
-    let newItem: any;
+    let newItem: MedicalCondition | Surgery | Immunization;
 
     switch (section) {
       case 'conditions':

@@ -1,12 +1,20 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { HeartIcon, FireIcon, MoonIcon, BeakerIcon, CheckCircleIcon } from '@heroicons/react/24/outline';
+import { FireIcon, MoonIcon, BeakerIcon, CheckCircleIcon } from '@heroicons/react/24/outline';
 import { motion } from 'framer-motion';
 
+interface Lifestyle {
+  smokingStatus: string;
+  alcoholConsumption: string;
+  exerciseFrequency: string;
+  diet: string;
+  sleepPattern: string;
+}
+
 interface LifestyleFormProps {
-  initialData: any;
-  onSave: (data: any) => void;
+  initialData: { lifestyle?: Partial<Lifestyle> } | null;
+  onSave: (data: { lifestyle: Lifestyle }) => void;
   isSaving: boolean;
 }
 

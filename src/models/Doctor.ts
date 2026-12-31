@@ -1,5 +1,4 @@
 import mongoose from 'mongoose';
-import bcrypt from 'bcryptjs';
 
 const DoctorSchema = new mongoose.Schema({
   name: {

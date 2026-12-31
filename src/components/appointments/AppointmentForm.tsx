@@ -47,8 +47,8 @@ const AppointmentForm: React.FC<AppointmentFormProps> = ({ appointmentId, onSucc
         // Format patient data
         if (data && data.connections) {
           const formattedPatients = data.connections
-            .filter((connection: any) => connection.status === 'approved')
-            .map((connection: any) => connection.patient);
+            .filter((connection: { status: string; patient: Patient }) => connection.status === 'approved')
+            .map((connection: { status: string; patient: Patient }) => connection.patient);
           
           setPatients(formattedPatients);
           
@@ -165,9 +165,9 @@ const AppointmentForm: React.FC<AppointmentFormProps> = ({ appointmentId, onSucc
         onSuccess();
       }, 1500);
       
-    } catch (error: any) {
+    } catch (error) {
       console.error('Error saving appointment:', error);
-      setError(error.message || 'An error occurred. Please try again.');
+      setError((error instanceof Error && error.message) || 'An error occurred. Please try again.');
     } finally {
       setIsLoading(false);
     }

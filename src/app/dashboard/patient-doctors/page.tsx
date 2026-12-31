@@ -11,10 +11,18 @@ import {
 import { format } from 'date-fns';
 import Image from 'next/image';
 
+interface ConnectedDoctor {
+  doctorId: string;
+  doctorName: string;
+  specialization?: string;
+  profileImage?: string;
+  hospital?: string;
+}
+
 export default function PatientDoctorsPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [connectedDoctors, setConnectedDoctors] = useState([]);
+  const [connectedDoctors, setConnectedDoctors] = useState<ConnectedDoctor[]>([]);
 
   // Fetch all doctor connections
   const fetchDoctors = async () => {
@@ -43,7 +51,7 @@ export default function PatientDoctorsPage() {
   }, []);
 
   // Render a doctor card
-  const renderDoctorCard = (doctor: any) => {
+  const renderDoctorCard = (doctor: ConnectedDoctor) => {
     return (
       <div key={doctor.doctorId} className="bg-white rounded-lg border border-gray-200 shadow-sm overflow-hidden mb-4">
         <div className="p-4">
@@ -146,7 +154,7 @@ export default function PatientDoctorsPage() {
               <UserIcon className="w-12 h-12 text-gray-400 mx-auto mb-4" />
               <h3 className="text-lg font-medium text-gray-900 mb-2">No Connected Doctors</h3>
               <p className="text-gray-500">
-                You don't have any connected healthcare providers yet. When a doctor scans your QR code, they will appear here automatically.
+                You don&apos;t have any connected healthcare providers yet. When a doctor scans your QR code, they will appear here automatically.
               </p>
             </div>
           ) : (

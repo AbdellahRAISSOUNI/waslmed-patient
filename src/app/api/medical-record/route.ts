@@ -4,7 +4,7 @@ import MedicalRecord from '@/models/MedicalRecord';
 import { connectToDatabase } from '@/lib/mongodb';
 import mongoose from 'mongoose';
 
-export async function GET(req: Request) {
+export async function GET() {
   try {
     // Get the user's session
     const session = await getServerSession();

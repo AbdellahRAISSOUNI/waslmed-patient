@@ -138,7 +138,7 @@ export function extractJsonFromText(text: string) {
   try {
     // Try direct parsing first
     return JSON.parse(text);
-  } catch (error) {
+  } catch {
     try {
       // Look for JSON in markdown code blocks or text
       const jsonRegex = /{[\s\S]*}/;

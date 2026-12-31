@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { useSession } from 'next-auth/react';
-import { format, parseISO, isToday, isPast, isFuture, isThisWeek, isThisMonth } from 'date-fns';
+import { format, isToday, isPast, isFuture } from 'date-fns';
 import { CalendarIcon, ClockIcon, UserIcon } from '@heroicons/react/24/outline';
 import { Appointment } from '@/types/appointment';
 
@@ -11,14 +11,14 @@ interface AppointmentListProps {
   setSelectedDate: (date: Date) => void;
 }
 
-const AppointmentList: React.FC<AppointmentListProps> = ({ selectedDate, setSelectedDate }) => {
+const AppointmentList: React.FC<AppointmentListProps> = () => {
   const { data: session } = useSession();
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [filter, setFilter] = useState<'all' | 'today' | 'upcoming' | 'past'>('upcoming');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [error, setError] = useState<string | null>(null);
-  const isDoctor = session?.user ? (session.user as any).role === 'doctor' : false;
+  const isDoctor = session?.user ? session.user.role === 'doctor' : false;
 
   useEffect(() => {
     const fetchAppointments = async () => {
@@ -69,7 +69,7 @@ const AppointmentList: React.FC<AppointmentListProps> = ({ selectedDate, setSele
       setAppointments(prev => 
         prev.map(appointment => 
           appointment._id === id 
-            ? { ...appointment, status: newStatus as any }
+            ? { ...appointment, status: newStatus as Appointment['status'] }
             : appointment
         )
       );
@@ -116,7 +116,7 @@ const AppointmentList: React.FC<AppointmentListProps> = ({ selectedDate, setSele
             <select
               id="filter"
               value={filter}
-              onChange={(e) => setFilter(e.target.value as any)}
+              onChange={(e) => setFilter(e.target.value as typeof filter)}
               className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
             >
               <option value="all">All Appointments</option>

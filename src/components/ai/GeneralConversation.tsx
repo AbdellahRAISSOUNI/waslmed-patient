@@ -109,7 +109,7 @@ export default function GeneralConversation() {
       
       if (data.messages && data.messages.length > 0) {
         setConversationId(data._id);
-        setMessages(data.messages.map((msg: any) => ({
+        setMessages(data.messages.map((msg: { role: 'user' | 'assistant' | 'system'; content: string; timestamp: string }) => ({
           role: msg.role,
           content: msg.content,
           timestamp: new Date(msg.timestamp),

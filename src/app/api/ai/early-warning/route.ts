@@ -340,11 +340,11 @@ export async function GET(req: Request) {
     let warningFlags = conversation.earlyWarningFlags || [];
     
     if (severity) {
-      warningFlags = warningFlags.filter((flag: any) => flag.severity === severity);
+      warningFlags = warningFlags.filter((flag: { severity?: string }) => flag.severity === severity);
     }
     
     // Sort by detection date (newest first)
-    warningFlags.sort((a: any, b: any) => 
+    warningFlags.sort((a: { detectedAt: Date }, b: { detectedAt: Date }) => 
       new Date(b.detectedAt).getTime() - new Date(a.detectedAt).getTime()
     );
     

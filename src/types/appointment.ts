@@ -1,4 +1,4 @@
-itimport { ObjectId } from "mongodb";
+import { ObjectId } from "mongodb";
 
 export interface Appointment {
   _id: string;
@@ -15,19 +15,3 @@ export interface Appointment {
   createdAt?: string | Date;
   updatedAt?: string | Date;
 }
-
-// Extend the next-auth session type to include role
-declare module "next-auth" {
-  interface User {
-    role?: 'doctor' | 'patient' | 'admin';
-  }
-  
-  interface Session {
-    user: User & {
-      id?: string;
-      name?: string | null;
-      email?: string | null;
-      image?: string | null;
-    }
-  }
-} 

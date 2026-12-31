@@ -6,7 +6,7 @@ import { FolderArt } from '@/components/app/Art';
 import { PageHead, HeadButton, Card, CardTitle, Tag, Sheet, Field, tones, type Tone } from '@/components/app/Kit';
 import { useRecord, fmtDate } from '@/lib/hooks/useRecord';
 import { type Rec } from '@/lib/demo';
-import { IcDrop, IcLung, IcCheck } from '@/components/fun/Icons';
+import { IcDrop, IcCheck } from '@/components/fun/Icons';
 
 type Allergy = Rec['allergies'][number];
 

@@ -1,7 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import Image from 'next/image';
+import { useState } from 'react';
 import Link from 'next/link';
 import { DocumentInfo } from '@/types/ai';
 
@@ -79,9 +78,6 @@ export default function DocumentAnalysisResult({ document, showDocument = true }
   const getDocumentTypeDisplay = (type: string) => {
     return type.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
   };
-  
-  // Check if document is an image
-  const isImage = document.fileName.match(/\.(jpeg|jpg|gif|png)$/i) !== null;
   
   // Filter out raw implementation details from findings
   const cleanFindings = document.analysis.findings.filter(finding => 

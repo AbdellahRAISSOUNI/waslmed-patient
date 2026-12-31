@@ -8,16 +8,18 @@ import User from '@/models/User';
 // GET handler to retrieve a specific appointment
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params;
+
     // Get the authenticated session
     const session = await getServerSession();
     if (!session || !session.user) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    console.log(`Fetching appointment ${params.id} for user ${session.user.email}`);
+    console.log(`Fetching appointment ${id} for user ${session.user.email}`);
 
     // Connect to the database
     await connectToDatabase();
@@ -32,12 +34,12 @@ export async function GET(
     }
     
     // Validate appointment ID
-    if (!mongoose.Types.ObjectId.isValid(params.id)) {
+    if (!mongoose.Types.ObjectId.isValid(id)) {
       return NextResponse.json({ error: 'Invalid appointment ID' }, { status: 400 });
     }
     
     // Find the appointment
-    const appointment = await Appointment.findById(params.id);
+    const appointment = await Appointment.findById(id);
     
     if (!appointment) {
       return NextResponse.json({ error: 'Appointment not found' }, { status: 404 });
@@ -65,16 +67,18 @@ export async function GET(
 // PUT handler to update an appointment
 export async function PUT(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params;
+
     // Get the authenticated session
     const session = await getServerSession();
     if (!session || !session.user) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
     
-    console.log(`Updating appointment ${params.id} for user ${session.user.email}`);
+    console.log(`Updating appointment ${id} for user ${session.user.email}`);
     
     // Connect to the database
     await connectToDatabase();
@@ -89,12 +93,12 @@ export async function PUT(
     }
     
     // Validate appointment ID
-    if (!mongoose.Types.ObjectId.isValid(params.id)) {
+    if (!mongoose.Types.ObjectId.isValid(id)) {
       return NextResponse.json({ error: 'Invalid appointment ID' }, { status: 400 });
     }
     
     // Find the appointment
-    const appointment = await Appointment.findById(params.id);
+    const appointment = await Appointment.findById(id);
     
     if (!appointment) {
       return NextResponse.json({ error: 'Appointment not found' }, { status: 404 });
@@ -117,7 +121,6 @@ export async function PUT(
     
     // Validate updates
     const allowedUpdates = ['date', 'time', 'duration', 'status', 'type', 'notes'];
-    const requestedUpdates = Object.keys(updates);
     
     // Only allow updates to specific fields
     const filteredUpdates = Object.fromEntries(
@@ -145,7 +148,7 @@ export async function PUT(
     
     // Update the appointment
     const updatedAppointment = await Appointment.findByIdAndUpdate(
-      params.id,
+      id,
       filteredUpdates,
       { new: true }
     );
@@ -161,16 +164,18 @@ export async function PUT(
 // DELETE handler to delete an appointment
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params;
+
     // Get the authenticated session
     const session = await getServerSession();
     if (!session || !session.user) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
     
-    console.log(`Deleting appointment ${params.id} for user ${session.user.email}`);
+    console.log(`Deleting appointment ${id} for user ${session.user.email}`);
     
     // Connect to the database
     await connectToDatabase();
@@ -185,12 +190,12 @@ export async function DELETE(
     }
     
     // Validate appointment ID
-    if (!mongoose.Types.ObjectId.isValid(params.id)) {
+    if (!mongoose.Types.ObjectId.isValid(id)) {
       return NextResponse.json({ error: 'Invalid appointment ID' }, { status: 400 });
     }
     
     // Find the appointment
-    const appointment = await Appointment.findById(params.id);
+    const appointment = await Appointment.findById(id);
     
     if (!appointment) {
       return NextResponse.json({ error: 'Appointment not found' }, { status: 404 });
@@ -202,7 +207,7 @@ export async function DELETE(
     }
     
     // Delete the appointment
-    await Appointment.findByIdAndDelete(params.id);
+    await Appointment.findByIdAndDelete(id);
     
     return NextResponse.json({ success: true });
   } catch (error: unknown) {

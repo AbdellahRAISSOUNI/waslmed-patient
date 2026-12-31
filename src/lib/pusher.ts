@@ -1,3 +1,4 @@
+import type { Server as HttpServer } from 'http';
 import Pusher from 'pusher-js';
 import { Server as PusherServerType } from 'socket.io';
 
@@ -13,7 +14,7 @@ export const pusherClient = typeof window !== 'undefined'
 // This will be initialized in the API route that needs it
 export let PusherServer: PusherServerType | null = null;
 
-export const initPusherServer = (server: any) => {
+export const initPusherServer = (server: HttpServer) => {
   if (!PusherServer) {
     const io = new PusherServerType(server, {
       cors: {

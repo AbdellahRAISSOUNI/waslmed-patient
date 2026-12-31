@@ -1,10 +1,9 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { SymptomCheckResponse, PossibleCondition } from '@/types/ai';
 import ErrorMessage from './ErrorMessage';
-import LoadingIndicator from './LoadingIndicator';
 import ConversationHistory from './ConversationHistory';
 
 export default function SymptomChecker() {
@@ -114,7 +113,7 @@ export default function SymptomChecker() {
         if (latestCheck.possibleConditions) {
           setAnalysis({
             symptoms: latestCheck.symptoms || [],
-            possibleConditions: latestCheck.possibleConditions.map((condition: any) => ({
+            possibleConditions: latestCheck.possibleConditions.map((condition: PossibleCondition) => ({
               condition: condition.condition,
               probability: condition.probability,
               severity: condition.severity,

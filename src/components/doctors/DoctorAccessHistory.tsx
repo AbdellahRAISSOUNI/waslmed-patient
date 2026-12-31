@@ -27,8 +27,8 @@ interface AccessLogEntry {
 
 interface EditHistoryEntry {
   field: string;
-  oldValue: any;
-  newValue: any;
+  oldValue: unknown;
+  newValue: unknown;
   editedBy: {
     doctorId: string;
     doctorName: string;
@@ -67,7 +67,7 @@ export default function DoctorAccessHistory({
   };
   
   // Format value for display
-  const formatValue = (value: any): string => {
+  const formatValue = (value: unknown): string => {
     if (value === null || value === undefined) return 'None';
     if (typeof value === 'object' && value instanceof Date) return format(value, 'MMM d, yyyy h:mm a');
     if (typeof value === 'object') return JSON.stringify(value);
@@ -128,7 +128,7 @@ export default function DoctorAccessHistory({
           {/* Filter by access type */}
           <select
             value={filterType}
-            onChange={(e) => setFilterType(e.target.value as any)}
+            onChange={(e) => setFilterType(e.target.value as typeof filterType)}
             className="block rounded-md border-gray-300 shadow-sm focus:border-emerald-500 focus:ring-emerald-500 sm:text-sm"
           >
             <option value="all">All Activity</option>
@@ -241,7 +241,7 @@ export default function DoctorAccessHistory({
                           <div className="text-sm">
                             <div className="mb-2 text-gray-700">
                               {entry.note && (
-                                <p className="italic mb-2">"{entry.note}"</p>
+                                <p className="italic mb-2">&quot;{entry.note}&quot;</p>
                               )}
                               <p>Dr. {entry.editedBy.doctorName} updated your medical record.</p>
                             </div>

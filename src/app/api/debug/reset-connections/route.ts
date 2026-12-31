@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextResponse } from 'next/server';
 import dbConnect from '@/lib/mongoose';
 import MedicalRecord from '@/models/MedicalRecord';
 import Doctor from '@/models/Doctor';
@@ -7,7 +7,7 @@ import Doctor from '@/models/Doctor';
  * POST: Debug utility to reset all doctor-patient connections to approved
  * This is a temporary endpoint for fixing connection issues
  */
-export async function POST(req: NextRequest) {
+export async function POST() {
   try {
     // Connect to the database
     await dbConnect();

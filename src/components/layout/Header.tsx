@@ -93,7 +93,7 @@ export default function Header() {
             transition={{ duration: 0.5, delay: 0.1 }}
             className="hidden md:flex md:items-center md:space-x-6"
           >
-            {navItems.map((item, index) => (
+            {navItems.map((item) => (
               <Link
                 key={item.name}
                 href={item.href}

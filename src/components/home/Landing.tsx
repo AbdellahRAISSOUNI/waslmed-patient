@@ -7,7 +7,7 @@ import Buddy from '@/components/fun/Buddy';
 import Pass from '@/components/fun/Pass';
 import { Trophy, Sparkle } from '@/components/fun/Scenes';
 import { HeroWorld, DeskScene, ShieldArt, KeyArt, CalendarArt, StethoscopeArt, ClipboardArt, Sticker, CtaHills } from '@/components/fun/World';
-import { IcFlame, IcCheck, IcPill, IcLung, IcDrop, IcVisits, IcRecord, IcDoctor, IcLock } from '@/components/fun/Icons';
+import { IcFlame, IcCheck, IcPill, IcLung, IcVisits, IcRecord, IcDoctor, IcLock } from '@/components/fun/Icons';
 import { medicines } from '@/lib/demo';
 
 /* ------------------------------------------------------------------ header */
@@ -32,22 +32,6 @@ function Header() {
 }
 
 /* -------------------------------------------------------------------- hero */
-
-function Cloud({ className }: { className: string }) {
-  return (
-    <svg viewBox="0 0 120 52" className={className} aria-hidden>
-      <path d="M22 50h80a18 18 0 0 0 0-36 26 26 0 0 0-48-6A20 20 0 0 0 22 50z" fill="#fff" />
-    </svg>
-  );
-}
-
-function Bubble({ className, children }: { className: string; children: React.ReactNode }) {
-  return (
-    <span className={`absolute grid h-[62px] w-[62px] place-items-center rounded-full border-2 border-[#D6E8F8] bg-white shadow-[0_5px_0_#D6E8F8] ${className}`}>
-      {children}
-    </span>
-  );
-}
 
 function Hero() {
   return (

@@ -32,7 +32,7 @@ export async function GET(req: NextRequest) {
     let patients = doctor.patients;
     if (status) {
       patients = doctor.patients.filter(
-        (patient: any) => patient.status === status
+        (patient: { status: string }) => patient.status === status
       );
     }
 

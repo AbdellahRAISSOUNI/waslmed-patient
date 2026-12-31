@@ -1,7 +1,6 @@
 'use client';
 
 import Link from 'next/link';
-import Image from 'next/image';
 import Footer from '@/components/layout/Footer';
 import { motion } from 'framer-motion';
 import { useEffect, useState } from 'react';

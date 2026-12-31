@@ -6,7 +6,7 @@ import User from '@/models/User';
 
 export async function GET(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     // Get the user session
@@ -34,7 +34,7 @@ export async function GET(
     }
 
     // Get the medical record ID from the request params - ensure params is properly awaited
-    const id = params.id;
+    const { id } = await params;
 
     // Find the medical record
     const medicalRecord = await MedicalRecord.findById(id);

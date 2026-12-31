@@ -1,13 +1,12 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth/next';
 import { connectToDatabase } from '@/lib/mongodb';
 import User from '@/models/User';
 import MedicalRecord from '@/models/MedicalRecord';
 import AIConversation from '@/models/AIConversation';
-import Doctor from '@/models/Doctor';
 import Appointment from '@/models/Appointment';
 
-export async function GET(request: NextRequest) {
+export async function GET() {
   try {
     // Establish MongoDB connection
     await connectToDatabase();

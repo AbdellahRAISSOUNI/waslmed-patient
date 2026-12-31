@@ -136,8 +136,8 @@ export default function ChatWindow({ conversation, onNewMessage, onBackClick }: 
   };
   
   // Get doctor specialization if available
-  const doctorSpecialization = (conversation.otherParticipant as any)?.specialization;
-  const doctorHospital = (conversation.otherParticipant as any)?.hospital;
+  const doctorSpecialization = conversation.otherParticipant?.specialization;
+  const doctorHospital = conversation.otherParticipant?.hospital;
   
   return (
     <div className="flex flex-col h-full">

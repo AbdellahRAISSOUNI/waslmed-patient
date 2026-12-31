@@ -3,9 +3,9 @@
 import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { 
-  LineChart, Line, AreaChart, Area, BarChart, Bar, 
+  LineChart, Line, AreaChart, Area, 
   XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
-  PieChart, Pie, Cell
+  PieChart, Pie, Cell, type TooltipProps
 } from 'recharts';
 
 // Mock data - this would be replaced with real data from an API
@@ -39,7 +39,7 @@ const cholesterolData = [
 const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042'];
 
 // Custom tooltip for blood pressure chart
-const BloodPressureTooltip = ({ active, payload, label }: any) => {
+const BloodPressureTooltip = ({ active, payload, label }: TooltipProps<number, string>) => {
   if (active && payload && payload.length) {
     return (
       <div className="p-3 bg-white rounded-lg shadow border border-gray-100">

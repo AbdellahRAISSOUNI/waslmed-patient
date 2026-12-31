@@ -5,7 +5,7 @@ import User from '@/models/User';
 import MedicalRecord from '@/models/MedicalRecord';
 import bcrypt from 'bcryptjs';
 
-export async function GET(req: NextRequest) {
+export async function GET() {
   try {
     // Get the user session
     const session = await getServerSession();
@@ -85,7 +85,7 @@ export async function PUT(req: NextRequest) {
     const { name, email, currentPassword, newPassword } = body;
 
     // Prepare update object
-    const updateData: any = {};
+    const updateData: { name?: string; email?: string; password?: string } = {};
     
     // Update name if provided
     if (name && name !== user.name) {

@@ -11,8 +11,8 @@ interface FamilyHistoryItem {
 }
 
 interface FamilyHistoryFormProps {
-  initialData: any;
-  onSave: (data: any) => void;
+  initialData: { familyHistory?: FamilyHistoryItem[] } | null;
+  onSave: (data: { familyHistory: FamilyHistoryItem[] }) => void;
   isSaving: boolean;
 }
 
@@ -117,7 +117,7 @@ export default function FamilyHistoryForm({ initialData, onSave, isSaving }: Fam
               <h2 className="text-xl font-semibold text-gray-800">Family Medical History</h2>
             </div>
             <p className="text-sm text-gray-600">
-              Many conditions can run in families. Understanding your family's health history helps identify potential risks and personalize your care.
+              Many conditions can run in families. Understanding your family&apos;s health history helps identify potential risks and personalize your care.
             </p>
           </div>
           

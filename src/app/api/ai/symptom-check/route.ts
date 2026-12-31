@@ -3,12 +3,7 @@ import { getServerSession } from 'next-auth';
 import { connectToDatabase } from '@/lib/mongodb';
 import mongoose from 'mongoose';
 import AIConversation from '@/models/AIConversation';
-import MedicalRecord from '@/models/MedicalRecord';
 import { callGeminiAPI } from '@/lib/gemini';
-
-// Gemini API Key
-const GEMINI_API_KEY = 'AIzaSyAaPd4OJxokEYKdpETKXchoXxVJ4kdysS4';
-const GEMINI_API_URL = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent';
 
 export async function POST(req: Request) {
   try {

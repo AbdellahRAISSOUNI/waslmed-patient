@@ -6,7 +6,6 @@ import Conversation from '@/models/Conversation';
 import User from '@/models/User';
 import Doctor from '@/models/Doctor';
 import { Participant, ChatMessage as ChatMessageType } from '@/types/chat';
-import { PusherServer } from '@/lib/pusher';
 
 // Get messages for a conversation
 export async function GET(req: NextRequest) {
@@ -190,10 +189,9 @@ export async function POST(req: NextRequest) {
     
     // First, determine if the user is a patient or doctor
     const user = await User.findOne({ email: session.user.email });
-    let sender, senderId, senderType, senderName, senderImage;
+    let senderId, senderType, senderName, senderImage;
     
     if (user) {
-      sender = user;
       senderId = user._id;
       senderType = 'User';
       senderName = user.name;
@@ -205,7 +203,6 @@ export async function POST(req: NextRequest) {
       if (!doctor) {
         return NextResponse.json({ error: 'User not found' }, { status: 404 });
       }
-      sender = doctor;
       senderId = doctor._id;
       senderType = 'Doctor';
       senderName = doctor.name;

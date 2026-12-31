@@ -5,25 +5,8 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { DocumentInfo } from '@/types/ai';
 import DocumentUpload from './DocumentUpload';
 import DocumentAnalysisResult from './DocumentAnalysisResult';
-import ConversationHistory from './ConversationHistory';
 import Message from './Message';
-import LoadingIndicator from './LoadingIndicator';
 import ErrorMessage from './ErrorMessage';
-
-interface ConversationHistoryProps {
-  conversations: Array<{
-    _id: string;
-    title: string;
-    conversationType: string;
-    createdAt: string;
-    lastUpdated: string;
-  }>;
-  onSelect: (id: string) => void;
-  onDelete: (id: string) => void;
-  selectedId?: string;
-  loading: boolean;
-  type: string;
-}
 
 interface Conversation {
   _id: string;
@@ -79,8 +62,8 @@ export default function DocumentsPage() {
       const data = await response.json();
       setConversations(data);
       
-    } catch (err: any) {
-      setError(err.message || 'An error occurred');
+    } catch (err) {
+      setError((err instanceof Error && err.message) || 'An error occurred');
     } finally {
       setLoading(false);
     }
@@ -99,8 +82,8 @@ export default function DocumentsPage() {
       const data = await response.json();
       setCurrentConversation(data);
       
-    } catch (err: any) {
-      setError(err.message || 'An error occurred');
+    } catch (err) {
+      setError((err instanceof Error && err.message) || 'An error occurred');
       router.push('/dashboard/documents');
     } finally {
       setLoading(false);
@@ -108,7 +91,7 @@ export default function DocumentsPage() {
   };
   
   // Handle upload success
-  const handleUploadSuccess = (conversationId: string, documentInfo: any) => {
+  const handleUploadSuccess = (conversationId: string) => {
     fetchConversation(conversationId);
     fetchConversations();
     router.push(`/dashboard/documents?id=${conversationId}`);
@@ -146,8 +129,8 @@ export default function DocumentsPage() {
         setCurrentConversation(null);
       }
       
-    } catch (err: any) {
-      setError(err.message || 'Failed to delete conversation');
+    } catch (err) {
+      setError((err instanceof Error && err.message) || 'Failed to delete conversation');
     }
   };
 
@@ -268,7 +251,7 @@ export default function DocumentsPage() {
                       </svg>
                     </div>
                     <h3 className="text-lg font-medium text-gray-800 mb-2">No Documents</h3>
-                    <p className="text-gray-600 mb-4">This conversation doesn't have any documents yet.</p>
+                    <p className="text-gray-600 mb-4">This conversation doesn&apos;t have any documents yet.</p>
                     <button
                       onClick={() => setShowUploadForm(true)}
                       className="px-4 py-2 bg-emerald-500 text-white rounded-lg text-sm font-medium hover:bg-emerald-600 transition-colors"

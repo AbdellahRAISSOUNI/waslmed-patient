@@ -71,7 +71,7 @@ let Appointment: Model<IAppointment>;
 try {
   // Try to get the existing model to prevent OverwriteModelError
   Appointment = mongoose.model<IAppointment>('Appointment');
-} catch (e) {
+} catch {
   // Model doesn't exist yet, so create it
   Appointment = mongoose.model<IAppointment>('Appointment', appointmentSchema);
 }

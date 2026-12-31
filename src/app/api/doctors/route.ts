@@ -42,7 +42,7 @@ export async function GET(req: NextRequest) {
     let filteredDoctors = medicalRecord.connectedDoctors;
     if (status) {
       filteredDoctors = medicalRecord.connectedDoctors.filter(
-        (doctor: any) => doctor.status === status
+        (doctor: { status: string }) => doctor.status === status
       );
     }
 
@@ -107,7 +107,7 @@ export async function POST(req: NextRequest) {
 
     // Find the doctor connection
     const connectionIndex = medicalRecord.connectedDoctors.findIndex(
-      (doctor: any) => doctor.doctorId.toString() === doctorId
+      (doctor: { doctorId: { toString(): string } }) => doctor.doctorId.toString() === doctorId
     );
 
     if (connectionIndex === -1) {
@@ -131,7 +131,7 @@ export async function POST(req: NextRequest) {
       if (doctor) {
         // Find the patient connection in the doctor's record
         const patientIndex = doctor.patients.findIndex(
-          (patient: any) => patient.patientId.toString() === user._id.toString()
+          (patient: { patientId: { toString(): string } }) => patient.patientId.toString() === user._id.toString()
         );
 
         if (patientIndex !== -1) {
@@ -200,7 +200,7 @@ export async function DELETE(req: NextRequest) {
     // Remove the doctor connection
     const initialLength = medicalRecord.connectedDoctors.length;
     medicalRecord.connectedDoctors = medicalRecord.connectedDoctors.filter(
-      (doctor: any) => doctor.doctorId.toString() !== doctorId
+      (doctor: { doctorId: { toString(): string } }) => doctor.doctorId.toString() !== doctorId
     );
 
     if (medicalRecord.connectedDoctors.length === initialLength) {
@@ -215,7 +215,7 @@ export async function DELETE(req: NextRequest) {
     if (doctor) {
       // Remove the patient connection from the doctor's record
       doctor.patients = doctor.patients.filter(
-        (patient: any) => patient.patientId.toString() !== user._id.toString()
+        (patient: { patientId: { toString(): string } }) => patient.patientId.toString() !== user._id.toString()
       );
       await doctor.save();
     }
