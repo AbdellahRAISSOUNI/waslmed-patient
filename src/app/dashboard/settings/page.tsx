@@ -33,9 +33,12 @@ function Note({ kind, children }: { kind: 'ok' | 'err'; children: string }) {
   );
 }
 
+const sampleProfile: Profile = { name: patient.name, email: 'salma.idrissi@example.com', phone: '+212 6 61 48 20 17', address: 'Agdal, Rabat' };
+
 function ProfileCard() {
   const { data: session, update } = useSession();
-  const [p, setP] = useState<Profile>({ name: patient.name, email: 'salma.idrissi@example.com', phone: '+212 6 61 48 20 17', address: 'Agdal, Rabat' });
+  const [p, setP] = useState<Profile>(sampleProfile);
+  const [loaded, setLoaded] = useState<Profile>(sampleProfile);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
 
@@ -44,7 +47,10 @@ function ProfileCard() {
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         const u = d?.user;
-        if (u?.name) setP({ name: u.name, email: u.email || '', phone: u.phone || '', address: u.address || '' });
+        if (!u?.name) return;
+        const own = { name: u.name, email: u.email || '', phone: u.phone || '', address: u.address || '' };
+        setP(own);
+        setLoaded(own);
       })
       .catch(() => {});
   }, []);
@@ -52,11 +58,14 @@ function ProfileCard() {
   const save = async () => {
     setBusy(true);
     setMsg(null);
+    // Send only what was edited, so the sample patient's details never reach a real account
+    const changed = Object.fromEntries(Object.entries(p).filter(([key, value]) => value !== loaded[key as keyof Profile]));
     try {
-      const r = await fetch('/api/user', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(p) });
+      const r = await fetch('/api/user', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(changed) });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(d.error || 'Your details could not be saved. Check your connection and try again.');
-      if (session?.user) await update({ ...session, user: { ...session.user, name: p.name } });
+      setLoaded(p);
+      if (session?.user && changed.name) await update({ ...session, user: { ...session.user, name: p.name } });
       setMsg({ kind: 'ok', text: 'Your details are saved.' });
     } catch (e) {
       setMsg({ kind: 'err', text: e instanceof Error ? e.message : 'Your details could not be saved.' });
